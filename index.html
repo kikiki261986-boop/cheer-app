@@ -302,7 +302,7 @@
   <button type="button" class="btn btn-done" id="doneBtn">1つできた！ナイス！</button>
 
   <details class="settings" id="settings">
-    <summary>⚙️ 設定（声・速さ・メッセージ）</summary>
+    <summary>⚙️ 設定（声・BGM・速さ・メッセージ）</summary>
 
     <div class="field">
       <div class="field-head">
@@ -322,6 +322,21 @@
         </div>
         <label class="switch"><input type="checkbox" id="sfxToggle" checked><i></i></label>
       </div>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <div>
+          <div class="field-title">BGM（軽快なループ曲）</div>
+          <div class="field-note">「応援スタート！」で流れ、「一時停止」で止まります。声の間は自動で小さくなります</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="bgmToggle" checked><i></i></label>
+      </div>
+      <div class="slider-row">
+        <input type="range" id="bgmRange" min="0" max="100" step="1" value="35" aria-label="BGMの音量">
+        <span class="slider-val" id="bgmVal">35</span>
+      </div>
+      <div class="field-note">初期値は声が聞き取りやすいように控えめです（この端末に保存）</div>
     </div>
 
     <div class="field">
@@ -372,7 +387,7 @@
     </div>
   </details>
 
-  <p class="foot">外部通信なし・このファイルだけで動きます<br>※iPhoneではマナーモード中だと音声が出ないことがあります</p>
+  <p class="foot">外部通信なし・このファイルだけで動きます（BGMもアプリ内で生成）<br>※iPhoneではマナーモード中だと音声が出ないことがあります</p>
 </div>
 
 <script>
@@ -396,6 +411,9 @@
   var doneBtn     = $('doneBtn');
   var voiceToggle = $('voiceToggle');
   var sfxToggle   = $('sfxToggle');
+  var bgmToggle   = $('bgmToggle');
+  var bgmRange    = $('bgmRange');
+  var bgmVal      = $('bgmVal');
   var voiceSelect = $('voiceSelect');
   var voiceNote   = $('voiceNote');
   var pitchRange  = $('pitchRange');
@@ -438,7 +456,7 @@
     }
   }
 
-  var DEFAULTS = { interval: 20, pitch: 1, rate: 1.1, voiceURI: '', voiceAuto: true, sfx: true, voice: true };
+  var DEFAULTS = { interval: 20, pitch: 1, rate: 1.1, voiceURI: '', voiceAuto: true, sfx: true, voice: true, bgm: true, bgmVolume: 35 };
   var hadSavedSettings = false;
 
   var settings = (function () {
@@ -456,6 +474,9 @@
     s.rate  = Number(s.rate)  || DEFAULTS.rate;
     s.sfx   = !!s.sfx;
     s.voice = !!s.voice;
+    s.bgm   = (typeof s.bgm === 'undefined') ? DEFAULTS.bgm : !!s.bgm;
+    s.bgmVolume = Math.max(0, Math.min(100, Number(s.bgmVolume)));
+    if (isNaN(s.bgmVolume)) { s.bgmVolume = DEFAULTS.bgmVolume; }
     s.voiceAuto = (typeof saved.voiceAuto === 'undefined') ? true : !!saved.voiceAuto;
     return s;
   })();
@@ -667,8 +688,7 @@
   var actx = null;
   var master = null;
 
-  function initAudio() {
-    if (!settings.sfx) { return null; }
+  function ensureAudioContext() {
     var Ctor = window.AudioContext || window.webkitAudioContext;
     if (!Ctor) { return null; }
     if (!actx) {
@@ -678,9 +698,18 @@
         master.gain.value = 0.85;
         master.connect(actx.destination);
       } catch (e) {
+        actx = null;
+        master = null;
         return null;
       }
     }
+    return actx;
+  }
+
+  function initAudio() {
+    if (!settings.sfx) { return null; }
+    var a = ensureAudioContext();
+    if (!a) { return null; }
     if (actx.state === 'suspended' && actx.resume) {
       try { actx.resume(); } catch (e) {}
     }
@@ -735,6 +764,278 @@
   function playTick() {
     if (!settings.sfx || !initAudio()) { return; }
     tone(1244.51, 0, 0.07, 'square', 0.045);
+  }
+
+  /* =========================================================
+     BGM（Web Audio APIで生成する軽快なループ）
+     外部音声ファイルなし。8小節（C - G - Am - F ...）の明るい
+     ループを先読みスケジューラで鳴らし、声の間だけ音量を下げる
+     ========================================================= */
+  var BGM_TEMPO = 126;                        // BPM
+  var BGM_STEP_SEC = 60 / BGM_TEMPO / 4;      // 16分音符の長さ
+  var BGM_BARS = 8;
+  var BGM_TOTAL_STEPS = BGM_BARS * 16;
+
+  // I - V - vi - IV を基本にした明るい進行（最後の2小節で展開）
+  var BGM_PROG = [
+    { bass: 48, tones: [60, 64, 67, 72] }, // C
+    { bass: 43, tones: [59, 62, 67, 71] }, // G
+    { bass: 45, tones: [60, 64, 69, 72] }, // Am
+    { bass: 41, tones: [60, 65, 69, 72] }, // F
+    { bass: 48, tones: [60, 64, 67, 72] }, // C
+    { bass: 43, tones: [59, 62, 67, 71] }, // G
+    { bass: 41, tones: [60, 65, 69, 72] }, // F
+    { bass: 43, tones: [59, 62, 67, 71] }  // G
+  ];
+  var BGM_ARP_A = [0, 1, 2, 3, 2, 1, 2, 3];
+  var BGM_ARP_B = [3, 2, 1, 0, 1, 2, 3, 2];
+
+  var bgm = {
+    playing: false,
+    timer: null,
+    step: 0,
+    nextTime: 0,
+    bus: null,     // 音量つまみ
+    duck: null,    // 声の間の音量下げ
+    noise: null,   // ハイハット用ノイズ
+    duckTimer: null
+  };
+
+  function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function bgmVolumeGain() {
+    var v = Math.max(0, Math.min(100, Number(settings.bgmVolume)));
+    if (isNaN(v)) { v = DEFAULTS.bgmVolume; }
+    return (v / 100) * 0.6;
+  }
+
+  function buildBgmChain() {
+    if (!actx || !master) { return false; }
+    if (!bgm.bus) {
+      try {
+        bgm.bus = actx.createGain();
+        bgm.duck = actx.createGain();
+        bgm.bus.gain.value = 0.0001;
+        bgm.duck.gain.value = 1;
+        bgm.bus.connect(bgm.duck);
+        bgm.duck.connect(master);
+      } catch (e) {
+        bgm.bus = null;
+        bgm.duck = null;
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function bgmNoiseBuffer() {
+    if (bgm.noise) { return bgm.noise; }
+    var len = Math.floor(actx.sampleRate * 0.5);
+    var buf = actx.createBuffer(1, len, actx.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) { data[i] = Math.random() * 2 - 1; }
+    bgm.noise = buf;
+    return buf;
+  }
+
+  // 音程のある音（アルペジオ・ベース・パッド）
+  function bgmTone(freq, t, dur, vol, type, cutoff, attack) {
+    if (!bgm.bus) { return; }
+    var o = actx.createOscillator();
+    var g = actx.createGain();
+    var f = actx.createBiquadFilter();
+    var a = attack || 0.008;
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(cutoff || 5000, t);
+    if (dur > 0.4 && cutoff) {
+      f.frequency.exponentialRampToValueAtTime(Math.max(240, cutoff * 0.5), t + dur);
+    }
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f);
+    f.connect(g);
+    g.connect(bgm.bus);
+    o.start(t);
+    o.stop(t + dur + 0.03);
+    o.onended = function () {
+      try { o.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {}
+    };
+  }
+
+  // ノイズ系（ハイハット・スネア）
+  function bgmNoise(t, dur, vol, filterType, freq, q) {
+    if (!bgm.bus) { return; }
+    var src = actx.createBufferSource();
+    var f = actx.createBiquadFilter();
+    var g = actx.createGain();
+    src.buffer = bgmNoiseBuffer();
+    f.type = filterType || 'highpass';
+    f.frequency.setValueAtTime(freq || 7000, t);
+    if (q) { f.Q.value = q; }
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(bgm.bus);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+    src.onended = function () {
+      try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {}
+    };
+  }
+
+  function bgmKick(t, vol) {
+    if (!bgm.bus) { return; }
+    var o = actx.createOscillator();
+    var g = actx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(140, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g);
+    g.connect(bgm.bus);
+    o.start(t);
+    o.stop(t + 0.24);
+    o.onended = function () {
+      try { o.disconnect(); g.disconnect(); } catch (e) {}
+    };
+  }
+
+  function bgmPad(chord, t) {
+    var dur = BGM_STEP_SEC * 15.2;
+    for (var i = 0; i < 3; i++) {
+      bgmTone(midiToHz(chord.tones[i]), t, dur, 0.026, 'sine', 1700, 0.35);
+    }
+  }
+
+  // 1ステップ（16分音符）分の音を並べる
+  function scheduleBgmStep(step, t) {
+    var bar = Math.floor(step / 16) % BGM_BARS;
+    var s = step % 16;
+    var chord = BGM_PROG[bar];
+
+    if (s === 0) { bgmPad(chord, t); }
+
+    // アルペジオ（8分音符）: 明るいシンセのきらめき
+    if (s % 2 === 0) {
+      var seq = (bar % 4 === 1 || bar % 4 === 3) ? BGM_ARP_B : BGM_ARP_A;
+      bgmTone(midiToHz(chord.tones[seq[s / 2]] + 12), t, 0.17, 0.085, 'triangle', 5600, 0.008);
+      if (s === 0 && bar % 4 === 0) {
+        bgmTone(midiToHz(chord.tones[2] + 24), t + 0.01, 0.55, 0.03, 'sine', 9000, 0.01);
+      }
+    }
+
+    // ベース: ルートと5度で軽く弾む
+    if (s === 0)  { bgmTone(midiToHz(chord.bass), t, 0.26, 0.17, 'triangle', 700, 0.006); }
+    if (s === 3)  { bgmTone(midiToHz(chord.bass), t, 0.12, 0.11, 'triangle', 700, 0.006); }
+    if (s === 6)  { bgmTone(midiToHz(chord.bass + 7), t, 0.14, 0.10, 'triangle', 700, 0.006); }
+    if (s === 8)  { bgmTone(midiToHz(chord.bass), t, 0.26, 0.17, 'triangle', 700, 0.006); }
+    if (s === 11) { bgmTone(midiToHz(chord.bass), t, 0.12, 0.11, 'triangle', 700, 0.006); }
+    if (s === 14) { bgmTone(midiToHz(chord.bass + 7), t, 0.14, 0.10, 'triangle', 700, 0.006); }
+
+    // リズム: 裏拍のハイハット＋キック＋軽いスネア
+    if (s % 2 === 0) {
+      var accent = (s % 4 === 2);
+      bgmNoise(t, accent ? 0.045 : 0.03, accent ? 0.06 : 0.035, 'highpass', 7000, 0.9);
+    }
+    if (s === 0 || s === 8) { bgmKick(t, 0.22); }
+    if (s === 4 || s === 12) { bgmNoise(t, 0.1, 0.08, 'bandpass', 1800, 1.2); }
+    if (s === 15) { bgmNoise(t, 0.09, 0.035, 'highpass', 8200, 0.8); }
+  }
+
+  // 0.25秒先まで予約しておく先読みスケジューラ
+  function bgmScheduler() {
+    if (!bgm.playing || !actx) { return; }
+    if (bgm.nextTime < actx.currentTime - 0.12) {
+      // バックグラウンドから戻ったときなどに溜まった分を一気に鳴らさない
+      bgm.nextTime = actx.currentTime + 0.06;
+      bgm.step = 0;
+    }
+    var horizon = actx.currentTime + 0.25;
+    var guard = 0;
+    while (bgm.nextTime < horizon && guard < 64) {
+      scheduleBgmStep(bgm.step, bgm.nextTime);
+      bgm.nextTime += BGM_STEP_SEC;
+      bgm.step = (bgm.step + 1) % BGM_TOTAL_STEPS;
+      guard++;
+    }
+  }
+
+  function startBgm() {
+    if (!settings.bgm) { return; }
+    if (!ensureAudioContext()) { return; }
+    if (actx.state === 'suspended' && actx.resume) {
+      try { actx.resume(); } catch (e) {}
+    }
+    if (!buildBgmChain()) { return; }
+
+    var t = actx.currentTime;
+    try {
+      bgm.bus.gain.cancelScheduledValues(t);
+      bgm.bus.gain.setValueAtTime(Math.max(0.0001, bgm.bus.gain.value), t);
+      bgm.bus.gain.linearRampToValueAtTime(Math.max(0.0001, bgmVolumeGain()), t + 0.4);
+    } catch (e) {}
+
+    bgm.playing = true;
+    bgm.step = 0;
+    bgm.nextTime = actx.currentTime + 0.08;
+    bgmScheduler();
+    if (bgm.timer) { clearInterval(bgm.timer); }
+    bgm.timer = setInterval(bgmScheduler, 25);
+  }
+
+  function stopBgm() {
+    bgm.playing = false;
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+    releaseBgmDuck();
+    if (!actx || !bgm.bus) { return; }
+    var t = actx.currentTime;
+    try {
+      bgm.bus.gain.cancelScheduledValues(t);
+      bgm.bus.gain.setValueAtTime(Math.max(0.0001, bgm.bus.gain.value), t);
+      bgm.bus.gain.linearRampToValueAtTime(0.0001, t + 0.18);
+    } catch (e) {}
+  }
+
+  // 声の間だけBGMを下げる（ダッキング）
+  function duckBgmOn() {
+    if (!actx || !bgm.duck || !bgm.playing) { return; }
+    var t = actx.currentTime;
+    try {
+      bgm.duck.gain.cancelScheduledValues(t);
+      bgm.duck.gain.setValueAtTime(Math.max(0.0001, bgm.duck.gain.value), t);
+      bgm.duck.gain.linearRampToValueAtTime(0.3, t + 0.15);
+    } catch (e) {}
+  }
+
+  function releaseBgmDuck() {
+    if (bgm.duckTimer) { clearTimeout(bgm.duckTimer); bgm.duckTimer = null; }
+    if (!actx || !bgm.duck) { return; }
+    var t = actx.currentTime;
+    try {
+      bgm.duck.gain.cancelScheduledValues(t);
+      bgm.duck.gain.setValueAtTime(Math.max(0.0001, bgm.duck.gain.value), t);
+      bgm.duck.gain.linearRampToValueAtTime(1, t + 0.5);
+    } catch (e) {}
+  }
+
+  // 発話の長さからおおよその終了時刻を出し、安全タイマーで必ず戻す
+  function duckBgmForSpeech(text) {
+    if (!bgm.playing) { return; }
+    duckBgmOn();
+    if (bgm.duckTimer) { clearTimeout(bgm.duckTimer); }
+    var rate = Math.max(0.6, Number(settings.rate) || 1);
+    var estimate = 1200 + String(text || '').length * 190 / rate;
+    if (estimate > 15000) { estimate = 15000; }
+    bgm.duckTimer = setTimeout(function () {
+      bgm.duckTimer = null;
+      releaseBgmDuck();
+    }, estimate);
   }
 
   /* =========================================================
@@ -846,6 +1147,12 @@
     u.rate = Number(settings.rate);
     u.volume = 1;
 
+    // 声の間はBGMを控えめにして、聞き取りやすくする
+    duckBgmForSpeech(text);
+    u.onstart = function () { duckBgmForSpeech(text); };
+    u.onend = function () { releaseBgmDuck(); };
+    u.onerror = function () { releaseBgmDuck(); };
+
     var busy = false;
     try { busy = synth.speaking || synth.pending; } catch (e) { busy = false; }
 
@@ -872,6 +1179,7 @@
   }
 
   function stopSpeech() {
+    releaseBgmDuck();
     if (!supportedSpeech()) { return; }
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
@@ -957,7 +1265,9 @@
   }
 
   function startRun() {
-    // ユーザー操作（クリック）の中で必ず最初の発話を行う = iOSの自動再生制限対策
+    // ユーザー操作（クリック）の中で必ず最初の発話とBGMを始める = iOSの自動再生制限対策
+    ensureAudioContext();
+    startBgm();
     initAudio();
     running = true;
     runStart = performance.now();
@@ -980,6 +1290,7 @@
     baseElapsed += performance.now() - runStart;
     running = false;
     stopTickLoop();
+    stopBgm();
     stopSpeech();
     startBtn.textContent = '応援スタート！';
     startBtn.classList.remove('pause');
@@ -1162,6 +1473,9 @@
   function syncSettingsUI() {
     voiceToggle.checked = !!settings.voice;
     sfxToggle.checked = !!settings.sfx;
+    bgmToggle.checked = !!settings.bgm;
+    bgmRange.value = String(Math.round(settings.bgmVolume));
+    bgmVal.textContent = String(Math.round(settings.bgmVolume));
     pitchRange.value = String(settings.pitch);
     pitchVal.textContent = Number(settings.pitch).toFixed(2);
     rateRange.value = String(settings.rate);
@@ -1205,6 +1519,40 @@
       initAudio();
       playChime();
     }
+  });
+
+  bgmToggle.addEventListener('change', function () {
+    settings.bgm = bgmToggle.checked;
+    saveSettings();
+    if (!settings.bgm) {
+      stopBgm();
+      toast('BGMをオフにしました');
+    } else if (running) {
+      startBgm();
+      toast('BGMをオンにしました');
+    } else {
+      toast('BGMは「応援スタート！」で流れます');
+    }
+  });
+
+  function applyBgmVolume() {
+    if (!bgm.playing || !actx || !bgm.bus) { return; }
+    var t = actx.currentTime;
+    try {
+      bgm.bus.gain.cancelScheduledValues(t);
+      bgm.bus.gain.setValueAtTime(Math.max(0.0001, bgm.bus.gain.value), t);
+      bgm.bus.gain.linearRampToValueAtTime(Math.max(0.0001, bgmVolumeGain()), t + 0.08);
+    } catch (e) {}
+  }
+
+  bgmRange.addEventListener('input', function () {
+    settings.bgmVolume = Math.max(0, Math.min(100, Number(bgmRange.value) || 0));
+    bgmVal.textContent = String(Math.round(settings.bgmVolume));
+    applyBgmVolume();
+  });
+  bgmRange.addEventListener('change', function () {
+    settings.bgmVolume = Math.max(0, Math.min(100, Number(bgmRange.value) || 0));
+    saveSettings();
   });
 
   voiceSelect.addEventListener('change', function () {
@@ -1272,12 +1620,16 @@
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && running) {
-      tick();
+    if (document.visibilityState === 'visible') {
+      if (running) { tick(); }
+      if (bgm.playing && actx && actx.state === 'suspended' && actx.resume) {
+        try { actx.resume(); } catch (e) {}
+      }
     }
   });
 
   window.addEventListener('pagehide', function () {
+    stopBgm();
     stopSpeech();
   });
 
