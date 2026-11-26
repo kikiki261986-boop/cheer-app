@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff8a00">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="応援トレーナー">
+<meta name="format-detection" content="telephone=no">
+<title>応援トレーナー - 先延ばし撃退！</title>
+<style>
+  :root{
+    --orange:#ff6a00;
+    --orange-deep:#e04a00;
+    --yellow:#ffc400;
+    --cream:#fff9e8;
+    --ink:#3a2410;
+    --ink-soft:#7a6247;
+    --green:#1fbf5b;
+    --green-deep:#149a46;
+    --white:#ffffff;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body{ margin:0; padding:0; }
+  body{
+    min-height:100vh;
+    font-family:-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "YuGothic", "Noto Sans JP", "Meiryo", sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 50% -12%, #fffbe0 0%, rgba(255,251,224,0) 58%),
+      linear-gradient(168deg, #ff8a00 0%, #ffb300 34%, #ffd94d 64%, #fff3c4 100%);
+    background-attachment:fixed;
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 28px);
+    -webkit-text-size-adjust:100%;
+    text-size-adjust:100%;
+  }
+  .wrap{ max-width:520px; margin:0 auto; }
+
+  /* ---------- header ---------- */
+  .head{ text-align:center; margin-bottom:14px; padding:0 4px; }
+  .badge{
+    display:inline-block; font-size:11px; letter-spacing:.22em; font-weight:800;
+    color:#fff; background:rgba(58,36,16,.78); padding:5px 12px 4px; border-radius:999px;
+    margin-bottom:8px;
+  }
+  h1{
+    margin:0; font-size:clamp(26px, 8vw, 34px); font-weight:900; letter-spacing:.02em;
+    color:#fff;
+    text-shadow:0 2px 0 #d95a00, 0 5px 14px rgba(120,50,0,.35);
+  }
+  .sub{ margin:7px 0 0; font-size:13px; font-weight:700; color:#6b3b00; opacity:.9; }
+
+  /* ---------- stats ---------- */
+  .stats{ display:flex; gap:10px; margin-bottom:12px; }
+  .stat{
+    flex:1; background:rgba(255,255,255,.92); border-radius:18px; padding:10px 12px;
+    box-shadow:0 3px 0 rgba(196,120,0,.25), 0 8px 18px rgba(150,80,0,.12);
+    text-align:center; border:1px solid rgba(255,255,255,.9);
+  }
+  .stat-label{ display:block; font-size:11px; font-weight:800; color:var(--ink-soft); letter-spacing:.06em; }
+  .stat-value{
+    display:block; font-size:26px; font-weight:900; font-variant-numeric:tabular-nums;
+    color:var(--orange-deep); line-height:1.25;
+  }
+  .stat-value small{ font-size:13px; margin-left:2px; font-weight:800; }
+  #questCount.pop{ animation:countPop .45s ease; display:inline-block; }
+  @keyframes countPop{ 0%{transform:scale(1)} 40%{transform:scale(1.45); color:var(--green)} 100%{transform:scale(1)} }
+
+  /* ---------- cheer card ---------- */
+  .cheer-card{
+    position:relative; overflow:hidden;
+    background:linear-gradient(160deg, #ffffff 0%, #fffdf5 100%);
+    border-radius:24px; padding:20px 18px 22px; margin-bottom:12px;
+    box-shadow:0 4px 0 rgba(196,120,0,.22), 0 14px 26px rgba(150,80,0,.16);
+    border:2px solid #fff;
+    min-height:150px;
+    display:flex; flex-direction:column; justify-content:center;
+    transition:box-shadow .3s;
+  }
+  .cheer-card .ring{
+    position:absolute; right:-46px; top:-46px; width:160px; height:160px; border-radius:50%;
+    background:conic-gradient(from 0deg, #ff6a00, #ffc400, #ff9a00, #ff6a00);
+    opacity:.13; animation:spin 7s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .cheer-label{
+    margin:0 0 8px; font-size:11px; font-weight:900; letter-spacing:.14em; color:var(--orange);
+    position:relative;
+  }
+  .cheer-text{
+    margin:0; font-size:clamp(20px, 5.6vw, 25px); line-height:1.55; font-weight:900;
+    color:var(--ink); position:relative; word-break:auto-phrase; letter-spacing:.01em;
+  }
+  .cheer-text.big{ font-size:clamp(30px, 9.5vw, 42px); line-height:1.35; color:var(--orange-deep); text-shadow:0 2px 0 #ffe6b8; }
+  .cheer-card.pop{ animation:pop .5s cubic-bezier(.3,1.6,.5,1); }
+  @keyframes pop{ 0%{transform:scale(1)} 30%{transform:scale(1.035)} 100%{transform:scale(1)} }
+
+  /* ---------- timer ---------- */
+  .timer-card{
+    background:rgba(255,255,255,.9); border-radius:20px; padding:13px 14px 12px; margin-bottom:12px;
+    box-shadow:0 3px 0 rgba(196,120,0,.2), 0 8px 18px rgba(150,80,0,.1);
+    border:1px solid rgba(255,255,255,.9);
+  }
+  .timer-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px; font-size:13px; font-weight:800; color:var(--ink-soft); }
+  .remain{ font-size:18px; font-weight:900; color:var(--orange-deep); font-variant-numeric:tabular-nums; }
+  .gauge{ height:16px; border-radius:999px; background:#f2e7cf; overflow:hidden; box-shadow:inset 0 2px 4px rgba(120,80,0,.12); }
+  .gauge-fill{
+    height:100%; width:100%; border-radius:999px;
+    background:linear-gradient(90deg, #ff8a00, #ffc400);
+    transition:width .12s linear, background .3s;
+    box-shadow:0 0 10px rgba(255,150,0,.5);
+  }
+  .gauge-fill.hot{ background:linear-gradient(90deg, #ff3d00, #ff8a00); animation:hotPulse .6s ease infinite alternate; }
+  @keyframes hotPulse{ from{ filter:brightness(1); } to{ filter:brightness(1.35); } }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:6px; margin-top:11px; }
+  .chip{
+    flex:1 1 0; min-width:58px; padding:9px 4px; border-radius:12px; border:2px solid #ffe0a3;
+    background:#fffdf6; color:var(--ink-soft); font-size:13px; font-weight:900;
+    font-family:inherit; cursor:pointer; transition:all .15s;
+  }
+  .chip.active{
+    background:linear-gradient(180deg, #ff8a00, #ff6a00); color:#fff; border-color:#e85d00;
+    box-shadow:0 3px 0 #c44a00; transform:translateY(-1px);
+  }
+  .chip:active{ transform:translateY(1px); }
+
+  /* ---------- buttons ---------- */
+  .btn{
+    display:block; width:100%; border:none; font-family:inherit; font-weight:900;
+    border-radius:999px; cursor:pointer; color:#fff; letter-spacing:.03em;
+    transition:transform .08s, box-shadow .08s, filter .2s;
+    -webkit-user-select:none; user-select:none; touch-action:manipulation;
+  }
+  .btn:active{ transform:translateY(3px); }
+
+  .main-actions{ display:flex; gap:10px; margin-bottom:12px; }
+  .btn-start{
+    flex:1.35; padding:20px 10px; font-size:clamp(18px, 5vw, 21px);
+    background:linear-gradient(180deg, #ff8a00, #ff5a00);
+    box-shadow:0 6px 0 #b83c00, 0 10px 20px rgba(200,70,0,.3);
+  }
+  .btn-start.pause{
+    background:linear-gradient(180deg, #8a9aa5, #63737e);
+    box-shadow:0 6px 0 #45525b, 0 10px 20px rgba(60,80,90,.25);
+  }
+  .btn-now{
+    flex:1; padding:20px 8px; font-size:clamp(15px, 4vw, 17px);
+    background:linear-gradient(180deg, #ffb300, #ff9500);
+    box-shadow:0 6px 0 #cc6a00, 0 10px 20px rgba(200,110,0,.28);
+    color:#472400;
+  }
+  .btn-done{
+    padding:24px 10px; font-size:clamp(21px, 6vw, 26px);
+    background:linear-gradient(180deg, #34d06c, #16a34a);
+    box-shadow:0 7px 0 #0d7a35, 0 12px 24px rgba(20,150,70,.32);
+    margin-bottom:16px;
+    text-shadow:0 1px 0 rgba(0,0,0,.15);
+  }
+
+  /* ---------- settings ---------- */
+  .settings{
+    background:rgba(255,255,255,.94); border-radius:20px; padding:4px 14px 14px;
+    box-shadow:0 3px 0 rgba(196,120,0,.18), 0 8px 18px rgba(150,80,0,.1);
+    border:1px solid rgba(255,255,255,.9);
+  }
+  .settings summary{
+    list-style:none; cursor:pointer; padding:14px 2px; font-size:15px; font-weight:900;
+    color:var(--orange-deep); outline:none;
+  }
+  .settings summary::-webkit-details-marker{ display:none; }
+  .settings summary::after{ content:"▾"; float:right; transition:transform .2s; color:#c98a2a; }
+  .settings[open] summary::after{ transform:rotate(180deg); }
+
+  .field{ padding:10px 0; border-top:1px dashed #f0dfba; }
+  .field:first-of-type{ border-top:none; }
+  .field-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .field-title{ font-size:13px; font-weight:900; color:var(--ink); }
+  .field-note{ font-size:11px; color:var(--ink-soft); font-weight:700; margin-top:3px; line-height:1.5; }
+
+  .switch{ position:relative; width:54px; height:31px; flex:none; }
+  .switch input{ position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+  .switch i{ position:absolute; inset:0; background:#e6dcc6; border-radius:999px; transition:.2s; pointer-events:none; }
+  .switch i::after{ content:""; position:absolute; top:3px; left:3px; width:25px; height:25px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.28); transition:.2s; }
+  .switch input:checked + i{ background:var(--green); }
+  .switch input:checked + i::after{ transform:translateX(23px); }
+
+  select, input[type=text]{
+    width:100%; font-family:inherit; font-size:16px; color:var(--ink);
+    background:#fffdf6; border:2px solid #f0dfba; border-radius:12px; padding:11px 12px;
+    margin-top:8px; outline:none; -webkit-appearance:none; appearance:none;
+  }
+  select{ background-image:linear-gradient(45deg, transparent 50%, #c98a2a 50%), linear-gradient(135deg, #c98a2a 50%, transparent 50%); background-position:calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size:6px 6px, 6px 6px; background-repeat:no-repeat; }
+  select:focus, input[type=text]:focus{ border-color:var(--orange); }
+
+  .tip{ background:#fff7df; border-left:4px solid var(--yellow); border-radius:10px; padding:8px 10px; margin-top:8px; color:#6b5230; }
+
+  .presets{ display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
+  .preset{
+    flex:1 1 0; min-width:80px; padding:10px 6px; border-radius:12px; cursor:pointer;
+    font-family:inherit; font-size:13px; font-weight:900; color:var(--orange-deep);
+    background:#fffdf6; border:2px solid #ffd58a;
+  }
+  .preset.active{ background:linear-gradient(180deg,#ff8a00,#ff6a00); color:#fff; border-color:#e85d00; box-shadow:0 3px 0 #c44a00; }
+  .preset:active{ transform:translateY(1px); }
+
+  .slider-row{ display:flex; align-items:center; gap:10px; margin-top:8px; }
+  .slider-row input[type=range]{ flex:1; accent-color:var(--orange); height:32px; }
+  .slider-val{ min-width:46px; text-align:right; font-size:14px; font-weight:900; color:var(--orange-deep); font-variant-numeric:tabular-nums; }
+
+  .mini-btn{
+    font-family:inherit; font-weight:900; font-size:13px; color:var(--orange-deep);
+    background:#fff3d6; border:2px solid #ffd58a; border-radius:999px; padding:9px 16px;
+    cursor:pointer; margin-top:8px;
+  }
+  .mini-btn:active{ transform:translateY(1px); }
+  .mini-btn.ghost{ color:#8a7a62; background:#f7f2e6; border-color:#e6dcc6; }
+
+  .custom-list{ display:flex; flex-direction:column; gap:6px; margin-top:9px; }
+  .custom-item{
+    display:flex; align-items:center; gap:8px;
+    background:#fffdf6; border:1px solid #f2e6cc; border-radius:12px; padding:8px 10px;
+    font-size:13px; font-weight:700; line-height:1.4; color:var(--ink);
+  }
+  .custom-item span{ flex:1; word-break:break-word; }
+  .del{
+    flex:none; width:28px; height:28px; border-radius:50%; border:none; cursor:pointer;
+    background:#ffe9e0; color:#d2451a; font-size:16px; font-weight:900; line-height:1;
+    font-family:inherit;
+  }
+  .empty-note{ font-size:12px; color:var(--ink-soft); font-weight:700; margin:8px 0 0; }
+
+  .foot{ text-align:center; font-size:11px; color:#7a5320; opacity:.75; font-weight:700; margin:16px 0 0; line-height:1.6; }
+
+  /* ---------- toast & burst ---------- */
+  .toast{
+    position:fixed; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 26px);
+    transform:translate(-50%, 16px); background:rgba(58,36,16,.94); color:#fff;
+    font-size:13px; font-weight:800; padding:11px 18px; border-radius:999px;
+    opacity:0; pointer-events:none; transition:.25s; z-index:80; max-width:86vw; text-align:center;
+  }
+  .toast.show{ opacity:1; transform:translate(-50%, 0); }
+
+  .burst{
+    position:fixed; font-size:26px; pointer-events:none; z-index:70;
+    transform:translate(-50%,-50%);
+    animation:burstOut .95s cubic-bezier(.2,.7,.4,1) forwards;
+    will-change:transform, opacity;
+  }
+  @keyframes burstOut{
+    0%{ transform:translate(-50%,-50%) scale(.5); opacity:1; }
+    100%{ transform:translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.15) rotate(var(--rot)); opacity:0; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .cheer-card .ring{ animation:none; }
+    .cheer-card.pop{ animation:none; }
+    .gauge-fill.hot{ animation:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="head">
+    <div class="badge">RING CHEER TRAINER</div>
+    <h1>応援トレーナー</h1>
+    <p class="sub">先延ばし撃退！君の背中を全力で押すぞ！</p>
+  </header>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">作業時間</span>
+      <span class="stat-value" id="elapsed">00:00</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">本日のクエスト</span>
+      <span class="stat-value"><span id="questCount">0</span><small>個</small></span>
+    </div>
+  </div>
+
+  <section class="cheer-card" id="cheerCard">
+    <div class="ring" aria-hidden="true"></div>
+    <p class="cheer-label">コーチからのメッセージ</p>
+    <p class="cheer-text" id="cheerText" aria-live="polite">「応援スタート！」を押して、今日のクエストを始めよう！</p>
+  </section>
+
+  <section class="timer-card">
+    <div class="timer-head">
+      <span>次の応援まで</span>
+      <span class="remain" id="remainText">-- 秒</span>
+    </div>
+    <div class="gauge"><div class="gauge-fill" id="gaugeFill"></div></div>
+    <div class="chips" id="intervalChips"></div>
+  </section>
+
+  <div class="main-actions">
+    <button type="button" class="btn btn-start" id="startBtn">応援スタート！</button>
+    <button type="button" class="btn btn-now" id="nowBtn">今すぐ応援！</button>
+  </div>
+
+  <button type="button" class="btn btn-done" id="doneBtn">1つできた！ナイス！</button>
+
+  <details class="settings" id="settings">
+    <summary>⚙️ 設定（声・速さ・メッセージ）</summary>
+
+    <div class="field">
+      <div class="field-head">
+        <div>
+          <div class="field-title">音声で応援する</div>
+          <div class="field-note">オフにすると画面のメッセージだけになります</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="voiceToggle" checked><i></i></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-head">
+        <div>
+          <div class="field-title">効果音（開始音・チャイム・ファンファーレ）</div>
+          <div class="field-note">ゲーム風のSEを鳴らします</div>
+        </div>
+        <label class="switch"><input type="checkbox" id="sfxToggle" checked><i></i></label>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-title">声の種類（日本語）</div>
+      <select id="voiceSelect" aria-label="声の種類"></select>
+      <div class="field-note" id="voiceNote">端末に入っている日本語音声を自動で読み込みます（男性の声があれば優先）</div>
+      <div class="field-note tip">※iPhoneでより自然な男性の声にするには、iPhoneの「設定 ＞ アクセシビリティ ＞ 読み上げコンテンツ ＞ 声 ＞ 日本語」から「Otoya」等を追加すると、ここで選べるようになります。</div>
+    </div>
+
+    <div class="field">
+      <div class="field-title">声の高さ（ピッチ）</div>
+      <div class="slider-row">
+        <input type="range" id="pitchRange" min="0.5" max="1.5" step="0.05" value="1" aria-label="ピッチ">
+        <span class="slider-val" id="pitchVal">1.00</span>
+      </div>
+      <div class="presets" id="pitchPresets">
+        <button type="button" class="preset" data-pitch="0.8">低め（男性風）</button>
+        <button type="button" class="preset" data-pitch="1">標準</button>
+        <button type="button" class="preset" data-pitch="1.25">元気</button>
+      </div>
+      <div class="field-note">0.8前後で低く力強い声、1.2前後で元気な声になります</div>
+    </div>
+
+    <div class="field">
+      <div class="field-title">声の速さ（スピード）</div>
+      <div class="slider-row">
+        <input type="range" id="rateRange" min="0.6" max="1.8" step="0.05" value="1.1" aria-label="スピード">
+        <span class="slider-val" id="rateVal">1.10</span>
+      </div>
+      <div class="field-note">1.0〜1.3あたりがテンポよく聞こえます</div>
+    </div>
+
+    <div class="field">
+      <button type="button" class="mini-btn" id="testVoiceBtn">🔊 この声をテストする</button>
+    </div>
+
+    <div class="field">
+      <div class="field-title">自分の応援メッセージを追加</div>
+      <div class="field-note">追加したセリフもランダムな応援に混ざります（この端末に保存）</div>
+      <input type="text" id="customInput" maxlength="120" placeholder="例：俺ならできる！あと1個！" enterkeyhint="done">
+      <button type="button" class="mini-btn" id="addCustomBtn">＋ メッセージを追加</button>
+      <div class="custom-list" id="customList"></div>
+    </div>
+
+    <div class="field">
+      <div class="field-title">記録</div>
+      <button type="button" class="mini-btn ghost" id="resetCountBtn">今日のクエスト達成数をリセット</button>
+    </div>
+  </details>
+
+  <p class="foot">外部通信なし・このファイルだけで動きます<br>※iPhoneではマナーモード中だと音声が出ないことがあります</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     elements
+     ========================================================= */
+  var $ = function (id) { return document.getElementById(id); };
+
+  var cheerCard   = $('cheerCard');
+  var cheerText   = $('cheerText');
+  var elapsedEl   = $('elapsed');
+  var questCountEl= $('questCount');
+  var remainText  = $('remainText');
+  var gaugeFill   = $('gaugeFill');
+  var chipsBox    = $('intervalChips');
+  var startBtn    = $('startBtn');
+  var nowBtn      = $('nowBtn');
+  var doneBtn     = $('doneBtn');
+  var voiceToggle = $('voiceToggle');
+  var sfxToggle   = $('sfxToggle');
+  var voiceSelect = $('voiceSelect');
+  var voiceNote   = $('voiceNote');
+  var pitchRange  = $('pitchRange');
+  var pitchVal    = $('pitchVal');
+  var pitchPresets= $('pitchPresets');
+  var rateRange   = $('rateRange');
+  var rateVal     = $('rateVal');
+  var testVoiceBtn= $('testVoiceBtn');
+  var customInput = $('customInput');
+  var addCustomBtn= $('addCustomBtn');
+  var customList  = $('customList');
+  var resetCountBtn = $('resetCountBtn');
+
+  /* =========================================================
+     storage
+     ========================================================= */
+  var KEY = {
+    custom:   'cheerApp.customPhrases.v1',
+    settings: 'cheerApp.settings.v1',
+    quests:   'cheerApp.quests.v1'
+  };
+
+  function readJSON(key, fallback) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) { return fallback; }
+      var v = JSON.parse(raw);
+      return (v === null || typeof v === 'undefined') ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function writeJSON(key, value) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  var DEFAULTS = { interval: 20, pitch: 1, rate: 1.1, voiceURI: '', voiceAuto: true, sfx: true, voice: true };
+  var hadSavedSettings = false;
+
+  var settings = (function () {
+    var saved = readJSON(KEY.settings, {});
+    hadSavedSettings = !!(saved && Object.keys(saved).length);
+    var s = {};
+    for (var k in DEFAULTS) {
+      if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) {
+        s[k] = (typeof saved[k] === 'undefined' || saved[k] === null) ? DEFAULTS[k] : saved[k];
+      }
+    }
+    s.interval = Number(s.interval);
+    if ([10, 20, 30, 60, 180].indexOf(s.interval) === -1) { s.interval = DEFAULTS.interval; }
+    s.pitch = Number(s.pitch) || DEFAULTS.pitch;
+    s.rate  = Number(s.rate)  || DEFAULTS.rate;
+    s.sfx   = !!s.sfx;
+    s.voice = !!s.voice;
+    s.voiceAuto = (typeof saved.voiceAuto === 'undefined') ? true : !!saved.voiceAuto;
+    return s;
+  })();
+
+  function saveSettings() { writeJSON(KEY.settings, settings); }
+
+  /* =========================================================
+     cheer phrases
+     ========================================================= */
+  var PHRASES = {
+    start: [
+      'さあ行くぞ！最初の一歩を踏み出せ！準備はいいか、スタートだ！',
+      '重い腰よ、上がれ！今この瞬間が勝負だ、いけーっ！',
+      '考えるより、手を動かせ！とりあえず1個、やっつけよう！',
+      '完璧じゃなくていい！まず触れ！まず開け！今すぐだ！',
+      '君ならできる！今日の自分を、ちょっとだけ超えていけ！',
+      'スタートの合図だ！最初の30秒だけ、全力でやってみろ！',
+      'やる気は後からついてくる！手を動かした者だけが前進する！',
+      'よし、リングに上がった！ここからが君の見せ場だ！',
+      '面倒くさい？上等だ！その壁をぶち破るのが今日のクエストだ！',
+      '最初のひとつを片付ければ、流れは変わる！さあ、いけ！'
+    ],
+    during: [
+      'いいぞ、その調子だ！そのまま進め！',
+      '手が動いてる！君は今、確実に前進している！',
+      'あと少し！もうひと伸びだ、ファイト！',
+      'スピードは関係ない！止まらなければ勝ちだ！',
+      '集中力、全開！この波に乗れ！',
+      'ナイスプレー！その一歩が積み重なるんだ！',
+      '息を吸って、吐いて！もう1個いけるぞ！',
+      'その手を止めるな！今の君は強い！',
+      '小さくても前進！それが一番強いんだ！',
+      '見てるぞ！君の頑張り、ちゃんと見てるからな！',
+      '面倒な作業こそ、君の筋肉になる！ぐいぐい来い！',
+      'ここが踏ん張りどころ！もう一踏ん張りだ！',
+      '迷ったら1個だけ！1個やれば、また1個だ！',
+      '今日の君、めちゃくちゃ頼もしいぞ！',
+      'そのまま！そのまま行け！絶好調だ！',
+      '疲れたら休め、でも諦めるな！まだ行ける！',
+      'ひとつ、またひとつ！積み上げろ！',
+      '集中！目の前の1個だけに全力を注げ！',
+      'はかどってるぞ！その調子でラストスパートだ！',
+      '手を動かす君は、最高にカッコいい！',
+      '手を動かしてるだけで100点！えらいぞ！',
+      'もう無理？まだいける！あと1個だけやってみろ！',
+      'よし、その集中力だ！キープしろ！',
+      '地味な作業ほど、後の君が笑う！ファイト！',
+      'ここで止めたら勿体ない！あと少し、行こう！',
+      'テンション上げていけ！全開で行くぞ！'
+    ],
+    praise: [
+      'ナイス！1個完了！最高だ、君はやればできる！',
+      'やったな！クエストクリア！その調子、その調子！',
+      'すごい！本当にすごい！今日の君、MVPだ！',
+      '完璧！1個片付いた！この積み重ねが人生を変える！',
+      'よくやった！自分を褒めろ！君は十分頑張った！',
+      'いいね！その一歩が大きな成果につながる！グッジョブ！',
+      '達成！おめでとう！これは紛れもない前進だ！',
+      'やればできる！いや、もうできた！最高だ！',
+      'うおおお！片付いた！テンション上がるー！',
+      '見事だ！その調子で次の1個もいけるぞ！',
+      'ありがとう、君の頑張りに拍手！パチパチパチ！',
+      '完了！これで心がちょっと軽くなっただろ？',
+      '最高！君は今日、確実に前に進んだ！',
+      'よっしゃー！1個クリア！ノリノリで次いこう！',
+      'よく踏ん張った！その根性が君の武器だ！',
+      '達成マーク、光ってるぞ！この調子でいけ！',
+      'すばらしい！小さな達成が、大きな自信になる！',
+      'ブラボー！君の行動力、本物だ！',
+      '終わった！えらい！本当にえらい！ひと休みして、また次だ！',
+      'クエスト達成！君の勝ちだ！誇れ！'
+    ]
+  };
+
+  // ユーザー希望のキレの良い短い掛け声（タイマー応援・完了時の主役）
+  var SHORT = [
+    '頑張れ！',
+    'よしよし！',
+    'ナイス！',
+    'すごいぞ！',
+    'その調子！',
+    'いいよ！',
+    'OK！',
+    '最高！',
+    '完璧！',
+    '素晴らしい！',
+    'よーし！',
+    'エクセレント！',
+    'さすが！',
+    '凄すぎる！',
+    'それもやっちゃう？',
+    'パーフェクト！'
+  ];
+
+  var customPhrases = readJSON(KEY.custom, []);
+  if (!Array.isArray(customPhrases)) { customPhrases = []; }
+  customPhrases = customPhrases.filter(function (p) {
+    return typeof p === 'string' && p.trim().length > 0;
+  });
+
+  var lastPhrase = '';
+
+  function randomOf(pool) {
+    var list = pool.slice();
+    if (list.length > 1) {
+      list = list.filter(function (p) { return p !== lastPhrase; });
+    }
+    if (!list.length) { list = pool.slice(); }
+    var chosen = list[Math.floor(Math.random() * list.length)];
+    lastPhrase = chosen;
+    return chosen;
+  }
+
+  function pickShort() {
+    return randomOf(SHORT);
+  }
+
+  function pickPhrase(category) {
+    var pool = PHRASES[category].slice();
+    if (customPhrases.length > 0) {
+      pool = pool.concat(customPhrases);
+    }
+    return randomOf(pool);
+  }
+
+  // 長いセリフと短いかけ声が丸かぶりしないようにする（例：「完璧！ 完璧じゃなくていい！」を防ぐ）
+  function pickShortAvoiding(text) {
+    var pool = SHORT.filter(function (s) {
+      return text.indexOf(s.replace(/[！!]/g, '')) === -1;
+    });
+    if (!pool.length) { pool = SHORT.slice(); }
+    return randomOf(pool);
+  }
+
+  // 開始時：短いかけ声 → 背中を押す長めの一言
+  function composeStart() {
+    var line = pickPhrase('start');
+    return pickShortAvoiding(line) + ' ' + line;
+  }
+
+  // 作業中：6.5割はキレの良い短いかけ声、残りは長めの応援・ユーザー追加分
+  function composeDuring() {
+    if (Math.random() < 0.65) { return pickShort(); }
+    return pickPhrase('during');
+  }
+
+  // 完了時：短い褒め言葉を必ず主役に（一部は短い一言だけでキメる）
+  function composePraise() {
+    if (Math.random() < 0.3) { return pickShort(); }
+    var line = pickPhrase('praise');
+    return pickShortAvoiding(line) + ' ' + line;
+  }
+
+  /* =========================================================
+     display
+     ========================================================= */
+  var popTimer = null;
+  function showCheer(text) {
+    cheerText.textContent = text;
+    cheerText.classList.toggle('big', text.length <= 12);
+    cheerCard.classList.remove('pop');
+    // リフローを挟んでアニメーションを再生し直す
+    void cheerCard.offsetWidth;
+    cheerCard.classList.add('pop');
+    if (popTimer) { clearTimeout(popTimer); }
+    popTimer = setTimeout(function () { cheerCard.classList.remove('pop'); }, 600);
+  }
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function formatElapsed(ms) {
+    var total = Math.floor(ms / 1000);
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    if (h > 0) { return h + ':' + pad2(m) + ':' + pad2(s); }
+    return pad2(m) + ':' + pad2(s);
+  }
+
+  function updateElapsed(ms) {
+    elapsedEl.textContent = formatElapsed(ms);
+  }
+
+  function todayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  var questData = (function () {
+    var q = readJSON(KEY.quests, null);
+    if (!q || typeof q.count !== 'number' || q.date !== todayKey()) {
+      return { date: todayKey(), count: 0 };
+    }
+    return { date: q.date, count: q.count };
+  })();
+  questCountEl.textContent = String(questData.count);
+
+  function refreshQuestDate() {
+    if (questData.date !== todayKey()) {
+      questData = { date: todayKey(), count: 0 };
+      questCountEl.textContent = '0';
+      writeJSON(KEY.quests, questData);
+    }
+  }
+
+  /* =========================================================
+     audio (Web Audio API)
+     ========================================================= */
+  var actx = null;
+  var master = null;
+
+  function initAudio() {
+    if (!settings.sfx) { return null; }
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) { return null; }
+    if (!actx) {
+      try {
+        actx = new Ctor();
+        master = actx.createGain();
+        master.gain.value = 0.85;
+        master.connect(actx.destination);
+      } catch (e) {
+        return null;
+      }
+    }
+    if (actx.state === 'suspended' && actx.resume) {
+      try { actx.resume(); } catch (e) {}
+    }
+    return actx;
+  }
+
+  function tone(freq, delay, dur, type, vol) {
+    if (!actx || !master) { return; }
+    var t0 = actx.currentTime + delay;
+    var osc = actx.createOscillator();
+    var gain = actx.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(master);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.06);
+  }
+
+  function playStartSE() {
+    if (!settings.sfx || !initAudio()) { return; }
+    tone(523.25, 0.00, 0.16, 'square', 0.07);
+    tone(659.25, 0.09, 0.16, 'square', 0.07);
+    tone(783.99, 0.18, 0.16, 'square', 0.08);
+    tone(1046.50, 0.27, 0.34, 'triangle', 0.13);
+  }
+
+  function playChime() {
+    if (!settings.sfx || !initAudio()) { return; }
+    tone(987.77, 0.00, 0.45, 'sine', 0.13);
+    tone(1318.51, 0.11, 0.55, 'sine', 0.11);
+    tone(1975.53, 0.22, 0.40, 'triangle', 0.045);
+  }
+
+  function playFanfare() {
+    if (!settings.sfx || !initAudio()) { return; }
+    tone(523.25, 0.00, 0.15, 'square', 0.075);
+    tone(659.25, 0.14, 0.15, 'square', 0.075);
+    tone(783.99, 0.28, 0.15, 'square', 0.08);
+    tone(1046.50, 0.42, 0.30, 'triangle', 0.14);
+    tone(523.25, 0.56, 0.55, 'sine', 0.07);
+    tone(659.25, 0.56, 0.55, 'sine', 0.06);
+    tone(783.99, 0.56, 0.55, 'sine', 0.06);
+    tone(1046.50, 0.56, 0.55, 'sine', 0.06);
+    tone(1567.98, 0.62, 0.45, 'triangle', 0.05);
+    tone(2093.00, 0.70, 0.40, 'sine', 0.035);
+  }
+
+  function playTick() {
+    if (!settings.sfx || !initAudio()) { return; }
+    tone(1244.51, 0, 0.07, 'square', 0.045);
+  }
+
+  /* =========================================================
+     speech synthesis
+     ========================================================= */
+  var voices = [];
+  var voicesLoaded = false;
+  var voiceAttempts = 0;
+  var speechUnlocked = false; // iOSで最初の発話が成功したか
+
+  function supportedSpeech() {
+    return ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  }
+
+  function getSelectedVoice() {
+    if (!voices.length) { return null; }
+    for (var i = 0; i < voices.length; i++) {
+      if (voices[i].voiceURI === settings.voiceURI) { return voices[i]; }
+    }
+    return voices[0];
+  }
+
+  function loadVoices() {
+    if (!supportedSpeech()) {
+      voiceSelect.innerHTML = '<option>この端末では音声合成が使えません</option>';
+      voiceNote.textContent = '音声は使えませんが、画面のメッセージで応援します';
+      return;
+    }
+    var all = [];
+    try { all = window.speechSynthesis.getVoices() || []; } catch (e) { all = []; }
+
+    var ja = all.filter(function (v) { return /^ja([-_]|$)/i.test(v.lang || ''); });
+    var list = ja.length ? ja : all;
+    if (!list.length) {
+      voiceAttempts += 1;
+      if (voiceAttempts >= 3) {
+        voiceSelect.innerHTML = '<option value="">音声が見つかりません</option>';
+        voiceNote.textContent = 'この端末で音声が見つかりませんでした。画面のメッセージで応援します（iPhoneの設定で声を追加できます）。';
+      } else if (!voiceSelect.options.length || voiceSelect.options[0].textContent.indexOf('音声') === -1) {
+        voiceSelect.innerHTML = '<option value="">音声を読み込み中…</option>';
+      }
+      return;
+    }
+
+    voices = list;
+    voicesLoaded = true;
+
+    var prev = settings.voiceURI;
+    voiceSelect.innerHTML = '';
+    list.forEach(function (v) {
+      var opt = document.createElement('option');
+      opt.value = v.voiceURI;
+      opt.textContent = v.name + '（' + v.lang + '）';
+      voiceSelect.appendChild(opt);
+    });
+
+    var maleRe = /otoya|hattori|ichiro|keita|male|takumi|naoki|daichi|koutarou|kotaro|kenta|shinji|takuya|yusuke/i;
+    var maleVoice = null;
+    for (var b = 0; b < list.length; b++) {
+      if (maleRe.test(list[b].name || '')) { maleVoice = list[b]; break; }
+    }
+
+    var target = null;
+    if (!settings.voiceAuto) {
+      for (var j = 0; j < list.length; j++) {
+        if (list[j].voiceURI === prev) { target = list[j]; break; }
+      }
+    }
+    if (!target && settings.voiceAuto && maleVoice) { target = maleVoice; }
+    if (!target) {
+      var prefer = /kyoko|o-?ren|google|siri|enhanced|premium/i;
+      for (var k = 0; k < list.length; k++) {
+        if (prefer.test(list[k].name || '')) { target = list[k]; break; }
+      }
+    }
+    if (!target) { target = list[0]; }
+
+    voiceSelect.value = target.voiceURI;
+    if (settings.voiceURI !== target.voiceURI) { settings.voiceURI = target.voiceURI; }
+
+    // 初回起動で男性の声が無い場合は、自動で少し低めのピッチにする
+    if (!hadSavedSettings && !maleVoice && settings.pitch === DEFAULTS.pitch) {
+      settings.pitch = 0.8;
+      syncSettingsUI();
+    }
+    saveSettings();
+
+    if (maleVoice && target.voiceURI === maleVoice.voiceURI) {
+      voiceNote.textContent = '男性の声「' + maleVoice.name + '」を自動選択しました。';
+    } else if (ja.length) {
+      voiceNote.textContent = '日本語の音声が ' + ja.length + ' 種類見つかりました。男性の声が無い場合は「低め（男性風）」がおすすめです。';
+    } else {
+      voiceNote.textContent = '日本語音声が見つからないため、利用可能な音声を表示しています。';
+    }
+  }
+
+  function speakNow(text) {
+    if (!settings.voice || !supportedSpeech()) { return; }
+    var synth = window.speechSynthesis;
+    var u = new SpeechSynthesisUtterance(text);
+    var v = getSelectedVoice();
+    if (v) {
+      u.voice = v;
+      u.lang = v.lang || 'ja-JP';
+    } else {
+      u.lang = 'ja-JP';
+    }
+    u.pitch = Number(settings.pitch);
+    u.rate = Number(settings.rate);
+    u.volume = 1;
+
+    var busy = false;
+    try { busy = synth.speaking || synth.pending; } catch (e) { busy = false; }
+
+    if (busy) {
+      try { synth.cancel(); } catch (e) {}
+      // iOS Safari は cancel 直後の speak を取りこぼすことがあるため少し待つ
+      setTimeout(function () {
+        try { synth.speak(u); } catch (e) {}
+      }, 90);
+    } else {
+      try { synth.speak(u); } catch (e) {}
+      speechUnlocked = true;
+    }
+  }
+
+  // 効果音の後に声を出す。ただしiOSでまだ一度も発話できていない場合は
+  // タップの操作内で即座に話す（自動再生制限でブロックされないように）
+  function speakAfter(phrase, delay) {
+    if (!settings.sfx || !speechUnlocked) {
+      speakNow(phrase);
+      return;
+    }
+    setTimeout(function () { speakNow(phrase); }, delay);
+  }
+
+  function stopSpeech() {
+    if (!supportedSpeech()) { return; }
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  /* =========================================================
+     timer state
+     ========================================================= */
+  var running = false;
+  var runStart = 0;       // performance.now() at the moment of (re)start
+  var baseElapsed = 0;    // accumulated elapsed while paused
+  var nextAt = 0;         // performance.now() of the next cheer
+  var tickId = null;
+  var lastTickSecond = -1;
+
+  function intervalMs() { return settings.interval * 1000; }
+
+  function updateGauge(remain, total) {
+    var ratio = Math.max(0, Math.min(1, remain / total));
+    gaugeFill.style.width = (ratio * 100).toFixed(1) + '%';
+    if (ratio <= 0.3) {
+      gaugeFill.classList.add('hot');
+    } else {
+      gaugeFill.classList.remove('hot');
+    }
+    remainText.textContent = 'あと ' + Math.ceil(remain / 1000) + ' 秒';
+  }
+
+  function fireCheer() {
+    var phrase = composeDuring();
+    showCheer(phrase);
+    if (settings.sfx) { playChime(); }
+    speakAfter(phrase, 420);
+  }
+
+  function tick() {
+    var now = performance.now();
+
+    if (running) {
+      updateElapsed(baseElapsed + (now - runStart));
+    } else {
+      updateElapsed(baseElapsed);
+    }
+
+    refreshQuestDate();
+
+    if (!running) {
+      remainText.textContent = '-- 秒';
+      gaugeFill.style.width = '0%';
+      gaugeFill.classList.remove('hot');
+      return;
+    }
+
+    var total = intervalMs();
+    var remain = nextAt - now;
+
+    if (remain <= 0) {
+      nextAt = now + total;
+      remain = total;
+      lastTickSecond = -1;
+      fireCheer();
+    }
+
+    updateGauge(remain, total);
+
+    var sec = Math.ceil(remain / 1000);
+    if (sec <= 3 && sec >= 1 && sec !== lastTickSecond) {
+      lastTickSecond = sec;
+      playTick();
+    }
+  }
+
+  function startTickLoop() {
+    stopTickLoop();
+    tickId = setInterval(tick, 100);
+    tick();
+  }
+
+  function stopTickLoop() {
+    if (tickId !== null) {
+      clearInterval(tickId);
+      tickId = null;
+    }
+  }
+
+  function startRun() {
+    // ユーザー操作（クリック）の中で必ず最初の発話を行う = iOSの自動再生制限対策
+    initAudio();
+    running = true;
+    runStart = performance.now();
+    nextAt = runStart + intervalMs();
+    lastTickSecond = -1;
+
+    playStartSE();
+
+    var phrase = composeStart();
+    showCheer(phrase);
+    speakNow(phrase);
+
+    startBtn.textContent = '一時停止';
+    startBtn.classList.add('pause');
+    startTickLoop();
+  }
+
+  function pauseRun() {
+    if (!running) { return; }
+    baseElapsed += performance.now() - runStart;
+    running = false;
+    stopTickLoop();
+    stopSpeech();
+    startBtn.textContent = '応援スタート！';
+    startBtn.classList.remove('pause');
+    updateElapsed(baseElapsed);
+    remainText.textContent = '-- 秒';
+    gaugeFill.style.width = '0%';
+    gaugeFill.classList.remove('hot');
+  }
+
+  function toggleRun() {
+    if (running) { pauseRun(); } else { startRun(); }
+  }
+
+  /* =========================================================
+     quest counter / confetti
+     ========================================================= */
+  function incrementQuest() {
+    refreshQuestDate();
+    questData.count += 1;
+    questData.date = todayKey();
+    questCountEl.textContent = String(questData.count);
+    questCountEl.classList.remove('pop');
+    void questCountEl.offsetWidth;
+    questCountEl.classList.add('pop');
+    writeJSON(KEY.quests, questData);
+  }
+
+  function burst(target) {
+    var rect = target.getBoundingClientRect();
+    var emojis = ['✨', '🔥', '💪', '⭐', '🎉'];
+    var cx = rect.left + rect.width / 2;
+    var cy = rect.top + rect.height / 2;
+    for (var i = 0; i < 14; i++) {
+      (function (i) {
+        var s = document.createElement('span');
+        s.className = 'burst';
+        s.textContent = emojis[i % emojis.length];
+        var ang = Math.random() * Math.PI * 2;
+        var dist = 60 + Math.random() * 100;
+        s.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(0) + 'px');
+        s.style.setProperty('--dy', (Math.sin(ang) * dist - 40).toFixed(0) + 'px');
+        s.style.setProperty('--rot', ((Math.random() * 2 - 1) * 180).toFixed(0) + 'deg');
+        s.style.left = cx + 'px';
+        s.style.top = cy + 'px';
+        document.body.appendChild(s);
+        setTimeout(function () { if (s.parentNode) { s.parentNode.removeChild(s); } }, 1000);
+      })(i);
+    }
+  }
+
+  function onDone() {
+    initAudio();
+    var phrase = composePraise();
+    showCheer(phrase);
+    playFanfare();
+    burst(doneBtn);
+    incrementQuest();
+    speakAfter(phrase, 620);
+  }
+
+  /* =========================================================
+     UI build
+     ========================================================= */
+  var INTERVALS = [
+    { sec: 10,  label: '10秒' },
+    { sec: 20,  label: '20秒' },
+    { sec: 30,  label: '30秒' },
+    { sec: 60,  label: '1分' },
+    { sec: 180, label: '3分' }
+  ];
+
+  function buildChips() {
+    chipsBox.innerHTML = '';
+    INTERVALS.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (settings.interval === it.sec ? ' active' : '');
+      b.textContent = it.label;
+      b.setAttribute('data-sec', String(it.sec));
+      b.setAttribute('aria-pressed', settings.interval === it.sec ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        settings.interval = it.sec;
+        saveSettings();
+        highlightChips();
+        if (running) {
+          nextAt = performance.now() + intervalMs();
+          lastTickSecond = -1;
+          remainText.textContent = 'あと ' + settings.interval + ' 秒';
+          updateGauge(intervalMs(), intervalMs());
+        } else {
+          remainText.textContent = '-- 秒';
+        }
+      });
+      chipsBox.appendChild(b);
+    });
+  }
+
+  function highlightChips() {
+    var nodes = chipsBox.querySelectorAll('.chip');
+    for (var i = 0; i < nodes.length; i++) {
+      var sec = Number(nodes[i].getAttribute('data-sec'));
+      var on = sec === settings.interval;
+      nodes[i].classList.toggle('active', on);
+      nodes[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function renderCustom() {
+    customList.innerHTML = '';
+    if (!customPhrases.length) {
+      var p = document.createElement('p');
+      p.className = 'empty-note';
+      p.textContent = 'まだ追加されていません。「俺ならできる！」など、自分に刺さる一言をどうぞ。';
+      customList.appendChild(p);
+      return;
+    }
+    customPhrases.forEach(function (text, index) {
+      var row = document.createElement('div');
+      row.className = 'custom-item';
+      var span = document.createElement('span');
+      span.textContent = text;
+      var del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'このメッセージを削除');
+      del.addEventListener('click', function () {
+        customPhrases.splice(index, 1);
+        writeJSON(KEY.custom, customPhrases);
+        renderCustom();
+        toast('削除しました');
+      });
+      row.appendChild(span);
+      row.appendChild(del);
+      customList.appendChild(row);
+    });
+  }
+
+  function addCustom() {
+    var text = (customInput.value || '').trim();
+    if (!text) {
+      toast('メッセージを入力してね');
+      customInput.focus();
+      return;
+    }
+    if (text.length > 120) { text = text.slice(0, 120); }
+    customPhrases.push(text);
+    writeJSON(KEY.custom, customPhrases);
+    renderCustom();
+    customInput.value = '';
+    toast('応援メッセージを追加しました！');
+  }
+
+  var toastEl = null;
+  var toastTimer = null;
+  function toast(message) {
+    if (!toastEl) {
+      toastEl = document.createElement('div');
+      toastEl.className = 'toast';
+      document.body.appendChild(toastEl);
+    }
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 1900);
+  }
+
+  /* =========================================================
+     settings UI sync
+     ========================================================= */
+  function highlightPresets() {
+    var nodes = pitchPresets.querySelectorAll('.preset');
+    for (var i = 0; i < nodes.length; i++) {
+      var p = Number(nodes[i].getAttribute('data-pitch'));
+      var on = Math.abs(p - Number(settings.pitch)) < 0.001;
+      nodes[i].classList.toggle('active', on);
+    }
+  }
+
+  function syncSettingsUI() {
+    voiceToggle.checked = !!settings.voice;
+    sfxToggle.checked = !!settings.sfx;
+    pitchRange.value = String(settings.pitch);
+    pitchVal.textContent = Number(settings.pitch).toFixed(2);
+    rateRange.value = String(settings.rate);
+    rateVal.textContent = Number(settings.rate).toFixed(2);
+    highlightChips();
+    highlightPresets();
+  }
+
+  function applyPitchPreset(value) {
+    settings.pitch = Number(value);
+    saveSettings();
+    syncSettingsUI();
+    initAudio();
+    speakNow('よし！この声でいくぞ！頑張れ！');
+  }
+
+  /* =========================================================
+     events
+     ========================================================= */
+  startBtn.addEventListener('click', toggleRun);
+  doneBtn.addEventListener('click', onDone);
+
+  nowBtn.addEventListener('click', function () {
+    initAudio();
+    var phrase = running ? composeDuring() : composeStart();
+    showCheer(phrase);
+    if (settings.sfx) { playChime(); }
+    speakAfter(phrase, 300);
+  });
+
+  voiceToggle.addEventListener('change', function () {
+    settings.voice = voiceToggle.checked;
+    saveSettings();
+    if (!settings.voice) { stopSpeech(); }
+  });
+
+  sfxToggle.addEventListener('change', function () {
+    settings.sfx = sfxToggle.checked;
+    saveSettings();
+    if (settings.sfx) {
+      initAudio();
+      playChime();
+    }
+  });
+
+  voiceSelect.addEventListener('change', function () {
+    settings.voiceURI = voiceSelect.value;
+    settings.voiceAuto = false;
+    saveSettings();
+    if (!supportedSpeech()) { return; }
+    var v = getSelectedVoice();
+    if (v) {
+      speakNow('よし、この声で一緒に頑張ろう！いくぞ！');
+    }
+  });
+
+  pitchRange.addEventListener('input', function () {
+    settings.pitch = Number(pitchRange.value);
+    pitchVal.textContent = settings.pitch.toFixed(2);
+    highlightPresets();
+  });
+  pitchRange.addEventListener('change', function () {
+    settings.pitch = Number(pitchRange.value);
+    saveSettings();
+    highlightPresets();
+  });
+
+  (function wirePresets() {
+    var nodes = pitchPresets.querySelectorAll('.preset');
+    for (var i = 0; i < nodes.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          applyPitchPreset(btn.getAttribute('data-pitch'));
+        });
+      })(nodes[i]);
+    }
+  })();
+
+  rateRange.addEventListener('input', function () {
+    settings.rate = Number(rateRange.value);
+    rateVal.textContent = settings.rate.toFixed(2);
+  });
+  rateRange.addEventListener('change', function () {
+    settings.rate = Number(rateRange.value);
+    saveSettings();
+  });
+
+  testVoiceBtn.addEventListener('click', function () {
+    initAudio();
+    speakNow('よし！この声で君を全力応援するぞ！さあ、いけーっ！');
+  });
+
+  addCustomBtn.addEventListener('click', addCustom);
+  customInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      e.preventDefault();
+      addCustom();
+    }
+  });
+
+  resetCountBtn.addEventListener('click', function () {
+    var ok = window.confirm('今日のクエスト達成数を0に戻します。よろしいですか？');
+    if (!ok) { return; }
+    questData = { date: todayKey(), count: 0 };
+    questCountEl.textContent = '0';
+    writeJSON(KEY.quests, questData);
+    toast('今日の記録をリセットしました');
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && running) {
+      tick();
+    }
+  });
+
+  window.addEventListener('pagehide', function () {
+    stopSpeech();
+  });
+
+  /* =========================================================
+     init
+     ========================================================= */
+  function init() {
+    buildChips();
+    syncSettingsUI();
+    renderCustom();
+    updateElapsed(0);
+    remainText.textContent = '-- 秒';
+    gaugeFill.style.width = '0%';
+
+    if (supportedSpeech()) {
+      loadVoices();
+      try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {}
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      // iOS は音声リストの反映が遅いことがあるので数回リトライする
+      setTimeout(loadVoices, 500);
+      setTimeout(loadVoices, 1500);
+      setTimeout(function () { if (!voicesLoaded) { loadVoices(); } }, 3000);
+    } else {
+      voiceSelect.innerHTML = '<option>この端末では音声合成が使えません</option>';
+      voiceNote.textContent = '音声は使えませんが、画面のメッセージで応援します';
+    }
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
