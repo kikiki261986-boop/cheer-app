@@ -545,7 +545,8 @@
     bgmBuf: null, bgmSrc: null, bgmMode: 'none',  // 'none' | 'file' | 'proc'
     bgmWanted: false,
     unlocked: false,
-    sources: []
+    sources: [],
+    elements: []
   };
 
   var BGM_LOOP_SEC = 32 * 60 / 134;     // 8小節 / BPM134
@@ -669,6 +670,46 @@
       try { audio.sources[i].disconnect(); } catch (e) {}
     }
     audio.sources = [];
+  }
+
+  function stopElements() {
+    for (var i = 0; i < audio.elements.length; i++) {
+      try { audio.elements[i].pause(); } catch (e) {}
+      try { audio.elements[i].src = ''; } catch (e) {}
+    }
+    audio.elements = [];
+  }
+
+  // デコードできない環境むけ：<audio> 要素で直接鳴らす（試行できたらtrue）
+  function playViaElement(id, onEnd) {
+    if (isFileUrl || typeof window.Audio !== 'function') { return false; }
+    var el;
+    try { el = new window.Audio(AUDIO_DIR + id + '.mp3'); } catch (e) { return false; }
+    var finished = false;
+    var guard = null;
+    function finish(success) {
+      if (finished) { return; }
+      finished = true;
+      if (guard) { clearTimeout(guard); }
+      var idx = audio.elements.indexOf(el);
+      if (idx !== -1) { audio.elements.splice(idx, 1); }
+      try { el.pause(); } catch (e) {}
+      if (onEnd) { onEnd(success); }
+    }
+    try { el.playbackRate = speedFactor(); } catch (e) {}
+    el.onended = function () { finish(true); };
+    el.onerror = function () { finish(false); };
+    audio.elements.push(el);
+    guard = setTimeout(function () { finish(false); }, 2500);
+    duckBgm();
+    try {
+      var p = el.play();
+      if (p && typeof p.catch === 'function') { p.catch(function () { finish(false); }); }
+    } catch (e) {
+      finish(false);
+      return false;
+    }
+    return true;
   }
 
   // 収録ボイスを1本鳴らす（鳴らせたら長さ[秒]を返す）
@@ -795,16 +836,25 @@
         });
       }
 
+      function playBufferOrElement() {
+        // デコード済みの音源を優先し、ダメなら <audio> で鳴らす
+        if (playViaElement(it.id, function (ok) {
+          if (ok) { setTimeout(function () { next(i + 1); }, GAP); }
+          else { useTTS(); }
+        })) { return; }
+        useTTS();
+      }
+
       if (!it.id) { useTTS(); return; }
       if (audio.bufs[it.id]) {
         playBuffer(it.id, 0, function () { setTimeout(function () { next(i + 1); }, GAP); });
         return;
       }
-      if (audio.failed[it.id] || isFileUrl) { useTTS(); return; }
+      if (audio.failed[it.id]) { playBufferOrElement(); return; }
 
-      // まだ読み込み中：少しだけ待って、ダメなら読み上げで応援する
+      // まだ読み込み中：少しだけ待って、ダメなら <audio>→読み上げの順で応援する
       var deadline = setTimeout(function () {
-        if (!started) { started = true; useTTS(); }
+        if (!started) { started = true; playBufferOrElement(); }
       }, 650);
       loadVoice(it.id).then(function (buf) {
         if (started) { return; }
@@ -813,7 +863,7 @@
         if (buf) {
           playBuffer(it.id, 0, function () { setTimeout(function () { next(i + 1); }, GAP); });
         } else {
-          useTTS();
+          playBufferOrElement();
         }
       });
     }
@@ -1421,6 +1471,7 @@
     stopBgm();
     currentSeq++;
     stopSources();
+    stopElements();
     stopSpeech();
     startBtn.textContent = '応援スタート！';
     startBtn.classList.remove('pause');
@@ -1623,6 +1674,7 @@
     if (!settings.voice) {
       currentSeq++;
       stopSources();
+      stopElements();
       stopSpeech();
     }
   });
@@ -1709,6 +1761,7 @@
     stopBgm();
     currentSeq++;
     stopSources();
+    stopElements();
     stopSpeech();
   });
 
