@@ -186,28 +186,18 @@
   .switch input:checked + i{ background:var(--green); }
   .switch input:checked + i::after{ transform:translateX(23px); }
 
-  select, input[type=text]{
+  input[type=text]{
     width:100%; font-family:inherit; font-size:16px; color:var(--ink);
     background:#fffdf6; border:2px solid #f0dfba; border-radius:12px; padding:11px 12px;
     margin-top:8px; outline:none; -webkit-appearance:none; appearance:none;
   }
-  select{ background-image:linear-gradient(45deg, transparent 50%, #c98a2a 50%), linear-gradient(135deg, #c98a2a 50%, transparent 50%); background-position:calc(100% - 18px) 50%, calc(100% - 12px) 50%; background-size:6px 6px, 6px 6px; background-repeat:no-repeat; }
-  select:focus, input[type=text]:focus{ border-color:var(--orange); }
+  input[type=text]:focus{ border-color:var(--orange); }
 
   .tip{ background:#fff7df; border-left:4px solid var(--yellow); border-radius:10px; padding:8px 10px; margin-top:8px; color:#6b5230; }
 
-  .presets{ display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
-  .preset{
-    flex:1 1 0; min-width:80px; padding:10px 6px; border-radius:12px; cursor:pointer;
-    font-family:inherit; font-size:13px; font-weight:900; color:var(--orange-deep);
-    background:#fffdf6; border:2px solid #ffd58a;
-  }
-  .preset.active{ background:linear-gradient(180deg,#ff8a00,#ff6a00); color:#fff; border-color:#e85d00; box-shadow:0 3px 0 #c44a00; }
-  .preset:active{ transform:translateY(1px); }
-
   .slider-row{ display:flex; align-items:center; gap:10px; margin-top:8px; }
   .slider-row input[type=range]{ flex:1; accent-color:var(--orange); height:32px; }
-  .slider-val{ min-width:46px; text-align:right; font-size:14px; font-weight:900; color:var(--orange-deep); font-variant-numeric:tabular-nums; }
+  .slider-val{ min-width:52px; text-align:right; font-size:14px; font-weight:900; color:var(--orange-deep); font-variant-numeric:tabular-nums; }
 
   .mini-btn{
     font-family:inherit; font-weight:900; font-size:13px; color:var(--orange-deep);
@@ -327,7 +317,7 @@
     <div class="field">
       <div class="field-head">
         <div>
-          <div class="field-title">BGM（軽快なループ曲）</div>
+          <div class="field-title">BGM（リングフィット風・BPM134）</div>
           <div class="field-note">「応援スタート！」で流れ、「一時停止」で止まります。声の間は自動で小さくなります</div>
         </div>
         <label class="switch"><input type="checkbox" id="bgmToggle" checked><i></i></label>
@@ -340,33 +330,19 @@
     </div>
 
     <div class="field">
-      <div class="field-title">声の種類（日本語）</div>
-      <select id="voiceSelect" aria-label="声の種類"></select>
-      <div class="field-note" id="voiceNote">端末に入っている日本語音声を自動で読み込みます（男性の声があれば優先）</div>
-      <div class="field-note tip">※iPhoneでより自然な男性の声にするには、iPhoneの「設定 ＞ アクセシビリティ ＞ 読み上げコンテンツ ＞ 声 ＞ 日本語」から「Otoya」等を追加すると、ここで選べるようになります。</div>
+      <div class="field-title">声の種類：収録ボイス（男性ナレーター・全20種）</div>
+      <div class="field-note">
+        「ナイス！」「その調子！」など20種類のセリフを、プロの男性ナレーションで録音してアプリに入れてあります。端末の読み上げ音声ではないので、iPhoneでもAndroidでも同じ声・同じノリで応援します。
+      </div>
     </div>
 
     <div class="field">
-      <div class="field-title">声の高さ（ピッチ）</div>
+      <div class="field-title">声の速さ</div>
       <div class="slider-row">
-        <input type="range" id="pitchRange" min="0.5" max="1.5" step="0.05" value="1" aria-label="ピッチ">
-        <span class="slider-val" id="pitchVal">1.00</span>
+        <input type="range" id="speedRange" min="0.9" max="1.2" step="0.01" value="1" aria-label="声の速さ">
+        <span class="slider-val" id="speedVal">1.00倍</span>
       </div>
-      <div class="presets" id="pitchPresets">
-        <button type="button" class="preset" data-pitch="0.8">低め（男性風）</button>
-        <button type="button" class="preset" data-pitch="1">標準</button>
-        <button type="button" class="preset" data-pitch="1.25">元気</button>
-      </div>
-      <div class="field-note">0.8前後で低く力強い声、1.2前後で元気な声になります</div>
-    </div>
-
-    <div class="field">
-      <div class="field-title">声の速さ（スピード）</div>
-      <div class="slider-row">
-        <input type="range" id="rateRange" min="0.6" max="1.8" step="0.05" value="1.1" aria-label="スピード">
-        <span class="slider-val" id="rateVal">1.10</span>
-      </div>
-      <div class="field-note">1.0〜1.3あたりがテンポよく聞こえます</div>
+      <div class="field-note">1.1〜1.2で少し急かす感じ、0.9でゆったり目になります</div>
     </div>
 
     <div class="field">
@@ -375,7 +351,7 @@
 
     <div class="field">
       <div class="field-title">自分の応援メッセージを追加</div>
-      <div class="field-note">追加したセリフもランダムな応援に混ざります（この端末に保存）</div>
+      <div class="field-note">追加したセリフもランダムな応援に混ざります（この端末に保存）。追加分だけは端末の音声合成で読み上げます。</div>
       <input type="text" id="customInput" maxlength="120" placeholder="例：俺ならできる！あと1個！" enterkeyhint="done">
       <button type="button" class="mini-btn" id="addCustomBtn">＋ メッセージを追加</button>
       <div class="custom-list" id="customList"></div>
@@ -387,7 +363,11 @@
     </div>
   </details>
 
-  <p class="foot">外部通信なし・このファイルだけで動きます（BGMもアプリ内で生成）<br>※iPhoneではマナーモード中だと音声が出ないことがあります</p>
+  <p class="foot">
+    声とBGMは同梱の音声ファイル（audio/）を読み込みます<br>
+    ※音声ファイルが読めない環境（ファイル単体で開いた場合など）では端末の音声合成で応援します<br>
+    ※iPhoneではマナーモード中だと音声が出ないことがあります
+  </p>
 </div>
 
 <script>
@@ -397,7 +377,7 @@
   /* =========================================================
      elements
      ========================================================= */
-  var $ = function (id) { return document.getElementById(id); };
+  function $(id) { return document.getElementById(id); }
 
   var cheerCard   = $('cheerCard');
   var cheerText   = $('cheerText');
@@ -414,13 +394,8 @@
   var bgmToggle   = $('bgmToggle');
   var bgmRange    = $('bgmRange');
   var bgmVal      = $('bgmVal');
-  var voiceSelect = $('voiceSelect');
-  var voiceNote   = $('voiceNote');
-  var pitchRange  = $('pitchRange');
-  var pitchVal    = $('pitchVal');
-  var pitchPresets= $('pitchPresets');
-  var rateRange   = $('rateRange');
-  var rateVal     = $('rateVal');
+  var speedRange  = $('speedRange');
+  var speedVal    = $('speedVal');
   var testVoiceBtn= $('testVoiceBtn');
   var customInput = $('customInput');
   var addCustomBtn= $('addCustomBtn');
@@ -432,7 +407,7 @@
      ========================================================= */
   var KEY = {
     custom:   'cheerApp.customPhrases.v1',
-    settings: 'cheerApp.settings.v1',
+    settings: 'cheerApp.settings.v2',
     quests:   'cheerApp.quests.v1'
   };
 
@@ -456,12 +431,20 @@
     }
   }
 
-  var DEFAULTS = { interval: 20, pitch: 1, rate: 1.1, voiceURI: '', voiceAuto: true, sfx: true, voice: true, bgm: true, bgmVolume: 35 };
-  var hadSavedSettings = false;
+  var DEFAULTS = {
+    interval: 20, speed: 1.0, sfx: true, voice: true, bgm: true, bgmVolume: 35
+  };
 
   var settings = (function () {
-    var saved = readJSON(KEY.settings, {});
-    hadSavedSettings = !!(saved && Object.keys(saved).length);
+    var saved = readJSON(KEY.settings, null);
+    if (!saved || typeof saved !== 'object') {
+      // 旧バージョン（v1）の設定から引き継ぐ（間隔・音量など）
+      var old = readJSON('cheerApp.settings.v1', null);
+      saved = (old && typeof old === 'object') ? {
+        interval: old.interval, sfx: old.sfx, voice: old.voice,
+        bgm: old.bgm, bgmVolume: old.bgmVolume
+      } : {};
+    }
     var s = {};
     for (var k in DEFAULTS) {
       if (Object.prototype.hasOwnProperty.call(DEFAULTS, k)) {
@@ -470,106 +453,53 @@
     }
     s.interval = Number(s.interval);
     if ([10, 20, 30, 60, 180].indexOf(s.interval) === -1) { s.interval = DEFAULTS.interval; }
-    s.pitch = Number(s.pitch) || DEFAULTS.pitch;
-    s.rate  = Number(s.rate)  || DEFAULTS.rate;
-    s.sfx   = !!s.sfx;
+    s.speed = Number(s.speed);
+    if (!(s.speed >= 0.9 && s.speed <= 1.2)) { s.speed = DEFAULTS.speed; }
+    s.sfx = !!s.sfx;
     s.voice = !!s.voice;
-    s.bgm   = (typeof s.bgm === 'undefined') ? DEFAULTS.bgm : !!s.bgm;
+    s.bgm = !!s.bgm;
     s.bgmVolume = Math.max(0, Math.min(100, Number(s.bgmVolume)));
     if (isNaN(s.bgmVolume)) { s.bgmVolume = DEFAULTS.bgmVolume; }
-    s.voiceAuto = (typeof saved.voiceAuto === 'undefined') ? true : !!saved.voiceAuto;
     return s;
   })();
 
   function saveSettings() { writeJSON(KEY.settings, settings); }
+  function speedFactor() {
+    var v = Number(settings.speed);
+    if (!(v >= 0.9 && v <= 1.2)) { v = 1.0; }
+    return v;
+  }
 
   /* =========================================================
-     cheer phrases
+     収録ボイス（v01〜v20）
      ========================================================= */
-  var PHRASES = {
-    start: [
-      'さあ行くぞ！最初の一歩を踏み出せ！準備はいいか、スタートだ！',
-      '重い腰よ、上がれ！今この瞬間が勝負だ、いけーっ！',
-      '考えるより、手を動かせ！とりあえず1個、やっつけよう！',
-      '完璧じゃなくていい！まず触れ！まず開け！今すぐだ！',
-      '君ならできる！今日の自分を、ちょっとだけ超えていけ！',
-      'スタートの合図だ！最初の30秒だけ、全力でやってみろ！',
-      'やる気は後からついてくる！手を動かした者だけが前進する！',
-      'よし、リングに上がった！ここからが君の見せ場だ！',
-      '面倒くさい？上等だ！その壁をぶち破るのが今日のクエストだ！',
-      '最初のひとつを片付ければ、流れは変わる！さあ、いけ！'
-    ],
-    during: [
-      'いいぞ、その調子だ！そのまま進め！',
-      '手が動いてる！君は今、確実に前進している！',
-      'あと少し！もうひと伸びだ、ファイト！',
-      'スピードは関係ない！止まらなければ勝ちだ！',
-      '集中力、全開！この波に乗れ！',
-      'ナイスプレー！その一歩が積み重なるんだ！',
-      '息を吸って、吐いて！もう1個いけるぞ！',
-      'その手を止めるな！今の君は強い！',
-      '小さくても前進！それが一番強いんだ！',
-      '見てるぞ！君の頑張り、ちゃんと見てるからな！',
-      '面倒な作業こそ、君の筋肉になる！ぐいぐい来い！',
-      'ここが踏ん張りどころ！もう一踏ん張りだ！',
-      '迷ったら1個だけ！1個やれば、また1個だ！',
-      '今日の君、めちゃくちゃ頼もしいぞ！',
-      'そのまま！そのまま行け！絶好調だ！',
-      '疲れたら休め、でも諦めるな！まだ行ける！',
-      'ひとつ、またひとつ！積み上げろ！',
-      '集中！目の前の1個だけに全力を注げ！',
-      'はかどってるぞ！その調子でラストスパートだ！',
-      '手を動かす君は、最高にカッコいい！',
-      '手を動かしてるだけで100点！えらいぞ！',
-      'もう無理？まだいける！あと1個だけやってみろ！',
-      'よし、その集中力だ！キープしろ！',
-      '地味な作業ほど、後の君が笑う！ファイト！',
-      'ここで止めたら勿体ない！あと少し、行こう！',
-      'テンション上げていけ！全開で行くぞ！'
-    ],
-    praise: [
-      'ナイス！1個完了！最高だ、君はやればできる！',
-      'やったな！クエストクリア！その調子、その調子！',
-      'すごい！本当にすごい！今日の君、MVPだ！',
-      '完璧！1個片付いた！この積み重ねが人生を変える！',
-      'よくやった！自分を褒めろ！君は十分頑張った！',
-      'いいね！その一歩が大きな成果につながる！グッジョブ！',
-      '達成！おめでとう！これは紛れもない前進だ！',
-      'やればできる！いや、もうできた！最高だ！',
-      'うおおお！片付いた！テンション上がるー！',
-      '見事だ！その調子で次の1個もいけるぞ！',
-      'ありがとう、君の頑張りに拍手！パチパチパチ！',
-      '完了！これで心がちょっと軽くなっただろ？',
-      '最高！君は今日、確実に前に進んだ！',
-      'よっしゃー！1個クリア！ノリノリで次いこう！',
-      'よく踏ん張った！その根性が君の武器だ！',
-      '達成マーク、光ってるぞ！この調子でいけ！',
-      'すばらしい！小さな達成が、大きな自信になる！',
-      'ブラボー！君の行動力、本物だ！',
-      '終わった！えらい！本当にえらい！ひと休みして、また次だ！',
-      'クエスト達成！君の勝ちだ！誇れ！'
-    ]
-  };
+  var AUDIO_DIR = './audio/';
 
-  // ユーザー希望のキレの良い短い掛け声（タイマー応援・完了時の主役）
-  var SHORT = [
-    '頑張れ！',
-    'よしよし！',
-    'ナイス！',
-    'すごいぞ！',
-    'その調子！',
-    'いいよ！',
-    'OK！',
-    '最高！',
-    '完璧！',
-    '素晴らしい！',
-    'よーし！',
-    'エクセレント！',
-    'さすが！',
-    '凄すぎる！',
-    'それもやっちゃう？',
-    'パーフェクト！'
+  var VOICES = [
+    { id: 'v01', text: 'さあ、始めよう！',           kind: 'start' },
+    { id: 'v02', text: 'いくぞ！今日もバッチリ！',     kind: 'start' },
+    { id: 'v03', text: '頑張れ！',                 kind: 'cheer' },
+    { id: 'v04', text: 'よしよし！',               kind: 'cheer' },
+    { id: 'v05', text: 'ナイス！',                 kind: 'cheer' },
+    { id: 'v06', text: 'すごいぞ！',               kind: 'cheer' },
+    { id: 'v07', text: 'その調子！',               kind: 'cheer' },
+    { id: 'v08', text: 'いいよ！',                 kind: 'cheer' },
+    { id: 'v09', text: 'オーケー！',               kind: 'cheer' },
+    { id: 'v10', text: '最高！',                   kind: 'cheer' },
+    { id: 'v11', text: '完璧！',                   kind: 'cheer' },
+    { id: 'v12', text: '素晴らしい！',             kind: 'cheer' },
+    { id: 'v13', text: 'よーし！',                 kind: 'cheer' },
+    { id: 'v14', text: 'エクセレント！',           kind: 'cheer' },
+    { id: 'v15', text: 'さすが！',                 kind: 'cheer' },
+    { id: 'v16', text: '凄すぎる！',               kind: 'cheer' },
+    { id: 'v17', text: 'それもやっちゃう？',       kind: 'cheer' },
+    { id: 'v18', text: 'パーフェクト！',           kind: 'cheer' },
+    { id: 'v19', text: 'お疲れ様！やりきったね！', kind: 'done' },
+    { id: 'v20', text: 'ビクトリー！今日も最高だったぞ！', kind: 'done' }
   ];
+
+  var POOL = { start: [], cheer: [], done: [] };
+  VOICES.forEach(function (v) { POOL[v.kind].push(v); });
 
   var customPhrases = readJSON(KEY.custom, []);
   if (!Array.isArray(customPhrases)) { customPhrases = []; }
@@ -577,57 +507,763 @@
     return typeof p === 'string' && p.trim().length > 0;
   });
 
-  var lastPhrase = '';
-
-  function randomOf(pool) {
-    var list = pool.slice();
-    if (list.length > 1) {
-      list = list.filter(function (p) { return p !== lastPhrase; });
-    }
+  var recentIds = [];
+  function pickFrom(pool) {
+    var list = pool.filter(function (p) { return recentIds.indexOf(p.id) === -1; });
     if (!list.length) { list = pool.slice(); }
     var chosen = list[Math.floor(Math.random() * list.length)];
-    lastPhrase = chosen;
+    recentIds.push(chosen.id);
+    while (recentIds.length > 5) { recentIds.shift(); }
     return chosen;
   }
 
-  function pickShort() {
-    return randomOf(SHORT);
-  }
-
-  function pickPhrase(category) {
-    var pool = PHRASES[category].slice();
-    if (customPhrases.length > 0) {
-      pool = pool.concat(customPhrases);
+  // 応援1回ぶんのセリフ組み立て（たまに2つ続けて畳みかける）
+  function composeCheer() {
+    var items = [pickCheerItem()];
+    if (Math.random() < 0.3) {
+      var second = pickCheerItem();
+      if (second.id !== items[0].id) { items.push(second); }
     }
-    return randomOf(pool);
+    return items;
   }
 
-  // 長いセリフと短いかけ声が丸かぶりしないようにする（例：「完璧！ 完璧じゃなくていい！」を防ぐ）
-  function pickShortAvoiding(text) {
-    var pool = SHORT.filter(function (s) {
-      return text.indexOf(s.replace(/[！!]/g, '')) === -1;
+  function pickCheerItem() {
+    if (customPhrases.length && Math.random() < 0.16) {
+      var t = customPhrases[Math.floor(Math.random() * customPhrases.length)];
+      return { id: null, text: t };
+    }
+    return pickFrom(POOL.cheer);
+  }
+
+  /* =========================================================
+     audio engine
+     ========================================================= */
+  var audio = {
+    ctx: null, master: null, voiceBus: null, sfxBus: null,
+    bgmGain: null, duckGain: null,
+    bufs: {}, loading: {}, failed: {},
+    bgmBuf: null, bgmSrc: null, bgmMode: 'none',  // 'none' | 'file' | 'proc'
+    bgmWanted: false,
+    unlocked: false,
+    sources: []
+  };
+
+  var BGM_LOOP_SEC = 32 * 60 / 134;     // 8小節 / BPM134
+  var hasFetch = (typeof window.fetch === 'function');
+  var isFileUrl = (function () {
+    try { return window.location.protocol === 'file:'; } catch (e) { return false; }
+  })();
+
+  function ensureCtx() {
+    var Ctor = window.AudioContext || window.webkitAudioContext;
+    if (!Ctor) { return null; }
+    if (!audio.ctx) {
+      try {
+        audio.ctx = new Ctor();
+        audio.master = audio.ctx.createGain();
+        audio.master.gain.value = 0.9;
+        audio.master.connect(audio.ctx.destination);
+
+        audio.voiceBus = audio.ctx.createGain();
+        audio.voiceBus.gain.value = 1.0;
+        audio.voiceBus.connect(audio.master);
+
+        audio.sfxBus = audio.ctx.createGain();
+        audio.sfxBus.gain.value = 0.9;
+        audio.sfxBus.connect(audio.master);
+
+        audio.duckGain = audio.ctx.createGain();
+        audio.duckGain.gain.value = 1;
+        audio.duckGain.connect(audio.master);
+
+        audio.bgmGain = audio.ctx.createGain();
+        audio.bgmGain.gain.value = 0.0001;
+        audio.bgmGain.connect(audio.duckGain);
+      } catch (e) {
+        audio.ctx = null;
+        return null;
+      }
+    }
+    return audio.ctx;
+  }
+
+  function unlockAudio() {
+    var ctx = ensureCtx();
+    if (!ctx) { return null; }
+    if (ctx.state === 'suspended' && ctx.resume) {
+      try { ctx.resume(); } catch (e) {}
+    }
+    if (!audio.unlocked) {
+      // iOS は無音を1回鳴らすと以後の再生が解禁される
+      try {
+        var b = ctx.createBuffer(1, 1, 22050);
+        var s = ctx.createBufferSource();
+        s.buffer = b;
+        s.connect(ctx.destination);
+        s.start(0);
+        audio.unlocked = true;
+      } catch (e) {}
+    }
+    return ctx;
+  }
+
+  function fetchArrayBuffer(url) {
+    return new Promise(function (resolve) {
+      if (isFileUrl || !hasFetch) { resolve(null); return; }
+      var settled = false;
+      function done(v) { if (!settled) { settled = true; resolve(v); } }
+      try {
+        window.fetch(url, { cache: 'force-cache' }).then(function (res) {
+          if (!res || !res.ok) { done(null); return; }
+          res.arrayBuffer().then(function (ab) { done(ab); }, function () { done(null); });
+        }, function () { done(null); });
+      } catch (e) {
+        done(null);
+      }
+      setTimeout(function () { done(null); }, 8000);
     });
-    if (!pool.length) { pool = SHORT.slice(); }
-    return randomOf(pool);
   }
 
-  // 開始時：短いかけ声 → 背中を押す長めの一言
-  function composeStart() {
-    var line = pickPhrase('start');
-    return pickShortAvoiding(line) + ' ' + line;
+  function decodeArrayBuffer(ab) {
+    var ctx = audio.ctx;
+    if (!ctx || !ab) { return Promise.resolve(null); }
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done(v) { if (!settled) { settled = true; resolve(v || null); } }
+      try {
+        var p = ctx.decodeAudioData(ab, function (buf) { done(buf); }, function () { done(null); });
+        if (p && typeof p.then === 'function') {
+          p.then(function (buf) { done(buf); }, function () { done(null); });
+        }
+      } catch (e) {
+        done(null);
+      }
+    });
   }
 
-  // 作業中：6.5割はキレの良い短いかけ声、残りは長めの応援・ユーザー追加分
-  function composeDuring() {
-    if (Math.random() < 0.65) { return pickShort(); }
-    return pickPhrase('during');
+  function loadVoice(id) {
+    if (audio.bufs[id]) { return Promise.resolve(audio.bufs[id]); }
+    if (audio.failed[id]) { return Promise.resolve(null); }
+    if (audio.loading[id]) { return audio.loading[id]; }
+    var p = fetchArrayBuffer(AUDIO_DIR + id + '.mp3').then(function (ab) {
+      if (!ab) { return null; }
+      return decodeArrayBuffer(ab);
+    }).then(function (buf) {
+      if (buf) { audio.bufs[id] = buf; } else { audio.failed[id] = true; }
+      delete audio.loading[id];
+      return buf || null;
+    });
+    audio.loading[id] = p;
+    return p;
   }
 
-  // 完了時：短い褒め言葉を必ず主役に（一部は短い一言だけでキメる）
-  function composePraise() {
-    if (Math.random() < 0.3) { return pickShort(); }
-    var line = pickPhrase('praise');
-    return pickShortAvoiding(line) + ' ' + line;
+  function preloadVoices() {
+    if (isFileUrl) { return; }
+    ensureCtx();
+    VOICES.forEach(function (v) { loadVoice(v.id); });
+  }
+
+  function stopSources() {
+    for (var i = 0; i < audio.sources.length; i++) {
+      try { audio.sources[i].stop(0); } catch (e) {}
+      try { audio.sources[i].disconnect(); } catch (e) {}
+    }
+    audio.sources = [];
+  }
+
+  // 収録ボイスを1本鳴らす（鳴らせたら長さ[秒]を返す）
+  function playBuffer(id, delay, onEnd) {
+    var ctx = audio.ctx;
+    var buf = id ? audio.bufs[id] : null;
+    if (!ctx || !buf) { return 0; }
+    var rate = speedFactor();
+    var src = ctx.createBufferSource();
+    src.buffer = buf;
+    try { src.playbackRate.value = rate; } catch (e) {}
+    src.connect(audio.voiceBus);
+
+    var duration = buf.duration / rate;
+    var finished = false;
+    var guard = null;
+    function finish() {
+      if (finished) { return; }
+      finished = true;
+      if (guard) { clearTimeout(guard); }
+      var idx = audio.sources.indexOf(src);
+      if (idx !== -1) { audio.sources.splice(idx, 1); }
+      try { src.disconnect(); } catch (e) {}
+      if (onEnd) { onEnd(); }
+    }
+    src.onended = finish;
+    guard = setTimeout(finish, (duration + 0.8) * 1000);
+    audio.sources.push(src);
+    try {
+      src.start(ctx.currentTime + (delay || 0));
+    } catch (e) {
+      finish();
+      return 0;
+    }
+    return duration;
+  }
+
+  /* =========================================================
+     speech synthesis（追加メッセージと、音声ファイルが無いとき）
+     ========================================================= */
+  var ttsVoice = null;
+
+  function supportedSpeech() {
+    return ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
+  }
+
+  function pickTtsVoice() {
+    var list = [];
+    try { list = window.speechSynthesis.getVoices() || []; } catch (e) { list = []; }
+    var ja = list.filter(function (v) { return /^ja([-_]|$)/i.test(v.lang || ''); });
+    if (!ja.length) { ja = list; }
+    if (!ja.length) { return null; }
+    var male = /otoya|hattori|ichiro|keita|takumi|naoki|daichi|koutarou|kotaro|kenta|male/i;
+    for (var i = 0; i < ja.length; i++) {
+      if (male.test(ja[i].name || '')) { return ja[i]; }
+    }
+    if (!ttsVoice || ja.indexOf(ttsVoice) === -1) { ttsVoice = ja[0]; }
+    return ttsVoice;
+  }
+
+  function speakTTS(text, onEnd) {
+    if (!text || !supportedSpeech()) { if (onEnd) { onEnd(); } return; }
+    var synth = window.speechSynthesis;
+    var u = new SpeechSynthesisUtterance(text);
+    var v = pickTtsVoice();
+    if (v) { u.voice = v; }
+    u.lang = 'ja-JP';
+    u.pitch = 0.95;
+    u.rate = Math.max(0.7, Math.min(1.6, 1.02 * speedFactor()));
+    u.volume = 1;
+
+    var finished = false;
+    var guard = null;
+    function finish() {
+      if (finished) { return; }
+      finished = true;
+      if (guard) { clearTimeout(guard); }
+      releaseDuckSoon();
+      if (onEnd) { onEnd(); }
+    }
+    u.onend = finish;
+    u.onerror = finish;
+    duckBgm();
+    guard = setTimeout(finish, 1200 + text.length * 260);
+
+    var busy = false;
+    try { busy = synth.speaking || synth.pending; } catch (e) { busy = false; }
+    if (busy) {
+      try { synth.cancel(); } catch (e) {}
+      setTimeout(function () { try { synth.speak(u); } catch (e) { finish(); } }, 80);
+    } else {
+      try { synth.speak(u); } catch (e) { finish(); }
+    }
+  }
+
+  function stopSpeech() {
+    if (supportedSpeech()) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+    releaseDuck();
+  }
+
+  /* =========================================================
+     セリフ再生（収録ボイス優先／無ければ読み上げ）
+     ========================================================= */
+  var currentSeq = 0;
+  var GAP = 140;    // セリフ間の無音[ms]
+
+  function playLine(items) {
+    if (!items || !items.length) { return; }
+    if (!settings.voice) { return; }
+    var token = ++currentSeq;
+    duckBgm();
+
+    function next(i) {
+      if (token !== currentSeq) { return; }
+      if (i >= items.length) { releaseDuckSoon(); return; }
+      var it = items[i];
+      var started = false;
+
+      function useTTS() {
+        speakTTS(it.text, function () {
+          setTimeout(function () { next(i + 1); }, GAP);
+        });
+      }
+
+      if (!it.id) { useTTS(); return; }
+      if (audio.bufs[it.id]) {
+        playBuffer(it.id, 0, function () { setTimeout(function () { next(i + 1); }, GAP); });
+        return;
+      }
+      if (audio.failed[it.id] || isFileUrl) { useTTS(); return; }
+
+      // まだ読み込み中：少しだけ待って、ダメなら読み上げで応援する
+      var deadline = setTimeout(function () {
+        if (!started) { started = true; useTTS(); }
+      }, 650);
+      loadVoice(it.id).then(function (buf) {
+        if (started) { return; }
+        started = true;
+        clearTimeout(deadline);
+        if (buf) {
+          playBuffer(it.id, 0, function () { setTimeout(function () { next(i + 1); }, GAP); });
+        } else {
+          useTTS();
+        }
+      });
+    }
+
+    // 最初の1本が未読み込みでも、待ちすぎずに鳴らす
+    next(0);
+  }
+
+  /* =========================================================
+     効果音（リングフィット風）
+     ========================================================= */
+  function sfxReady() {
+    if (!settings.sfx) { return null; }
+    return unlockAudio();
+  }
+
+  function sfxTone(freq, delay, dur, type, vol, opts) {
+    var ctx = audio.ctx;
+    if (!ctx || !audio.sfxBus) { return; }
+    var o = opts || {};
+    var t0 = ctx.currentTime + delay;
+    var osc = ctx.createOscillator();
+    var g = ctx.createGain();
+    var f = null;
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(freq, t0);
+    if (o.to) { osc.frequency.exponentialRampToValueAtTime(o.to, t0 + (o.sweep || dur)); }
+    if (o.detune) { try { osc.detune.value = o.detune; } catch (e) {} }
+    if (o.cutoff && ctx.createBiquadFilter) {
+      f = ctx.createBiquadFilter();
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(o.cutoff, t0);
+      if (o.cutoffTo) { f.frequency.exponentialRampToValueAtTime(o.cutoffTo, t0 + dur); }
+      osc.connect(f); f.connect(g);
+    } else {
+      osc.connect(g);
+    }
+    var atk = o.attack || 0.006;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + atk);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    g.connect(audio.sfxBus);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+    osc.onended = function () { try { osc.disconnect(); g.disconnect(); if (f) { f.disconnect(); } } catch (e) {} };
+  }
+
+  var sfxNoiseBuf = null;
+  function sfxNoise(delay, dur, vol, filterType, freq, opts) {
+    var ctx = audio.ctx;
+    if (!ctx || !audio.sfxBus) { return; }
+    var o = opts || {};
+    if (!sfxNoiseBuf) {
+      var len = Math.floor(ctx.sampleRate * 1.2);
+      sfxNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+      var d = sfxNoiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
+    }
+    var t0 = ctx.currentTime + delay;
+    var src = ctx.createBufferSource();
+    src.buffer = sfxNoiseBuf;
+    var f = ctx.createBiquadFilter();
+    f.type = filterType || 'highpass';
+    f.frequency.setValueAtTime(freq || 6000, t0);
+    if (o.to) { f.frequency.exponentialRampToValueAtTime(o.to, t0 + dur); }
+    if (o.q) { f.Q.value = o.q; }
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + (o.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    src.connect(f); f.connect(g); g.connect(audio.sfxBus);
+    src.start(t0);
+    src.stop(t0 + dur + 0.05);
+    src.onended = function () { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
+  }
+
+  // スタート：上昇する勢い＋キラキラ
+  function seStart() {
+    if (!sfxReady()) { return; }
+    sfxNoise(0, 0.42, 0.10, 'highpass', 900, { to: 7000, q: 0.7, attack: 0.20 });
+    sfxTone(196, 0.00, 0.34, 'sawtooth', 0.085, { to: 784, sweep: 0.30, cutoff: 900, cutoffTo: 5200 });
+    sfxTone(392, 0.02, 0.32, 'square', 0.030, { to: 1568, sweep: 0.30, cutoff: 2600 });
+    // キラキラ（駆け上がるアルペジオ）
+    var sparkle = [1046.5, 1318.5, 1568.0, 2093.0, 2637.0];
+    for (var i = 0; i < sparkle.length; i++) {
+      sfxTone(sparkle[i], 0.24 + i * 0.055, 0.20, 'sine', 0.075 - i * 0.008, { attack: 0.003 });
+      sfxTone(sparkle[i] * 2, 0.24 + i * 0.055, 0.12, 'triangle', 0.020 - i * 0.002, { attack: 0.002 });
+    }
+    // 着地の和音
+    var chord = [523.25, 659.25, 783.99, 1046.5];
+    for (var j = 0; j < chord.length; j++) {
+      sfxTone(chord[j], 0.50, 0.42, 'triangle', 0.070, { attack: 0.004, detune: j * 3 });
+    }
+    sfxNoise(0.50, 0.25, 0.05, 'highpass', 6000, { q: 0.6 });
+  }
+
+  // 掛け声の合図：爽やかな「シャキーン」
+  function seChime() {
+    if (!sfxReady()) { return; }
+    sfxTone(1760, 0.00, 0.16, 'sine', 0.10, { to: 2637, sweep: 0.07, attack: 0.002 });
+    sfxTone(2637, 0.055, 0.20, 'sine', 0.075, { attack: 0.002 });
+    sfxTone(3520, 0.075, 0.16, 'triangle', 0.045, { attack: 0.002 });
+    sfxNoise(0.00, 0.05, 0.055, 'highpass', 7000, { q: 0.7, attack: 0.001 });
+    sfxNoise(0.06, 0.16, 0.030, 'highpass', 9000, { q: 0.7 });
+  }
+
+  // 完了：勝利のファンファーレ（ドラムロール → 2発 → 決めの和音）
+  function seFanfare() {
+    if (!sfxReady()) { return; }
+    // ドラムロール
+    for (var i = 0; i < 12; i++) {
+      sfxNoise(i * 0.042, 0.06, 0.030 + i * 0.0035, 'bandpass', 1900, { q: 1.1, attack: 0.002 });
+    }
+    sfxNoise(0.00, 1.30, 0.075, 'highpass', 4200, { q: 0.5, attack: 0.004 });   // シンバル
+
+    function brass(freqs, delay, dur, vol) {
+      for (var k = 0; k < freqs.length; k++) {
+        sfxTone(freqs[k], delay, dur, 'sawtooth', vol, {
+          cutoff: 2200, cutoffTo: 900, attack: 0.012, detune: (k - 1) * 4
+        });
+        sfxTone(freqs[k] * 0.5, delay, dur * 0.9, 'triangle', vol * 0.45, { attack: 0.012 });
+      }
+    }
+
+    // ジャン・ジャン・ジャーン
+    brass([587.33, 739.99, 880.00], 0.20, 0.16, 0.055);       // D
+    brass([659.25, 830.61, 987.77], 0.38, 0.16, 0.055);       // E
+    brass([523.25, 659.25, 783.99, 1046.5], 0.56, 0.95, 0.062); // C（決め）
+
+    // 決めの和音にキラキラとティンパニ
+    var sparkle = [1568.0, 2093.0, 2637.0, 3136.0, 4186.0];
+    for (var s = 0; s < sparkle.length; s++) {
+      sfxTone(sparkle[s], 0.58 + s * 0.045, 0.34, 'sine', 0.040 - s * 0.005, { attack: 0.002 });
+    }
+    sfxTone(130.81, 0.56, 0.55, 'sine', 0.115, { to: 98, sweep: 0.30, attack: 0.004 });
+    sfxNoise(0.56, 0.80, 0.060, 'highpass', 5200, { q: 0.5, attack: 0.004 });
+  }
+
+  // カウントダウンの小さい音
+  function seTick() {
+    if (!sfxReady()) { return; }
+    sfxTone(1244.51, 0, 0.06, 'square', 0.035, { attack: 0.002 });
+  }
+
+  /* =========================================================
+     BGM（audio/bgm.mp3 をループ再生）
+     ========================================================= */
+  function bgmTargetGain() {
+    var v = Math.max(0, Math.min(100, Number(settings.bgmVolume)));
+    if (isNaN(v)) { v = DEFAULTS.bgmVolume; }
+    return Math.max(0.0001, (v / 100) * 0.75);
+  }
+
+  function rampBgm(to, sec) {
+    var ctx = audio.ctx;
+    if (!ctx || !audio.bgmGain) { return; }
+    var t = ctx.currentTime;
+    try {
+      audio.bgmGain.gain.cancelScheduledValues(t);
+      audio.bgmGain.gain.setValueAtTime(Math.max(0.0001, audio.bgmGain.gain.value), t);
+      audio.bgmGain.gain.linearRampToValueAtTime(Math.max(0.0001, to), t + (sec || 0.3));
+    } catch (e) {}
+  }
+
+  // mp3のエンコーダ遅延ぶんを詰めて、ちょうどの長さのループにする
+  function trimLoopBuffer(buf) {
+    try {
+      var sr = buf.sampleRate;
+      var data = buf.getChannelData(0);
+      var limit = Math.min(data.length, Math.floor(0.2 * sr));
+      var start = 0;
+      for (var i = 0; i < limit; i++) {
+        if (Math.abs(data[i]) > 0.02) { start = Math.max(0, i - 3); break; }
+      }
+      var len = Math.round(BGM_LOOP_SEC * sr);
+      if (start + len > buf.length) { len = buf.length - start; }
+      if (len <= 0) { return buf; }
+      var out = audio.ctx.createBuffer(buf.numberOfChannels, len, sr);
+      for (var c = 0; c < buf.numberOfChannels; c++) {
+        out.getChannelData(c).set(buf.getChannelData(c).subarray(start, start + len));
+      }
+      return out;
+    } catch (e) {
+      return buf;
+    }
+  }
+
+  function loadBgm() {
+    if (audio.bgmBuf) { return Promise.resolve(audio.bgmBuf); }
+    if (audio.bgmLoading) { return audio.bgmLoading; }
+    audio.bgmLoading = fetchArrayBuffer(AUDIO_DIR + 'bgm.mp3').then(function (ab) {
+      if (!ab) { return null; }
+      return decodeArrayBuffer(ab);
+    }).then(function (buf) {
+      delete audio.bgmLoading;
+      if (!buf) { return null; }
+      audio.bgmBuf = trimLoopBuffer(buf);
+      return audio.bgmBuf;
+    });
+    return audio.bgmLoading;
+  }
+
+  function stopBgm() {
+    audio.bgmWanted = false;
+    if (audio.bgmSrc) {
+      try { audio.bgmSrc.stop(0); } catch (e) {}
+      try { audio.bgmSrc.disconnect(); } catch (e) {}
+      audio.bgmSrc = null;
+    }
+    if (audio.bgmMode === 'proc') { stopProceduralBgm(); }
+    audio.bgmMode = 'none';
+    rampBgm(0.0001, 0.2);
+  }
+
+  function startBgm() {
+    if (!settings.bgm) { return; }
+    var ctx = ensureCtx();
+    if (!ctx) { return; }
+    if (ctx.state === 'suspended' && ctx.resume) {
+      try { ctx.resume(); } catch (e) {}
+    }
+    if (audio.bgmMode === 'file' || audio.bgmMode === 'proc') { return; }
+    audio.bgmWanted = true;
+    if (audio.bgmBuf) {
+      playBgmBuffer();
+      return;
+    }
+    loadBgm().then(function (buf) {
+      if (!audio.bgmWanted) { return; }
+      if (buf) {
+        playBgmBuffer();
+      } else {
+        startProceduralBgm();
+      }
+    });
+  }
+
+  function playBgmBuffer() {
+    if (!audio.bgmBuf) { return; }
+    var ctx = audio.ctx;
+    if (!ctx) { return; }
+    if (audio.bgmSrc) {
+      try { audio.bgmSrc.stop(0); } catch (e) {}
+      try { audio.bgmSrc.disconnect(); } catch (e) {}
+    }
+    var src = ctx.createBufferSource();
+    src.buffer = audio.bgmBuf;
+    src.loop = true;
+    src.connect(audio.bgmGain);
+    try { src.start(0); } catch (e) { return; }
+    audio.bgmSrc = src;
+    audio.bgmMode = 'file';
+    rampBgm(bgmTargetGain(), 0.9);
+  }
+
+  function applyBgmVolume() {
+    if (audio.bgmMode === 'file' || audio.bgmMode === 'proc') {
+      rampBgm(bgmTargetGain(), 0.12);
+    }
+  }
+
+  // 声の間だけBGMを下げる
+  var duckReleaseTimer = null;
+  function duckBgm() {
+    var ctx = audio.ctx;
+    if (!ctx || !audio.duckGain) { return; }
+    if (duckReleaseTimer) { clearTimeout(duckReleaseTimer); duckReleaseTimer = null; }
+    var t = ctx.currentTime;
+    try {
+      audio.duckGain.gain.cancelScheduledValues(t);
+      audio.duckGain.gain.setValueAtTime(Math.max(0.0001, audio.duckGain.gain.value), t);
+      audio.duckGain.gain.linearRampToValueAtTime(0.28, t + 0.12);
+    } catch (e) {}
+  }
+
+  function releaseDuck() {
+    var ctx = audio.ctx;
+    if (!ctx || !audio.duckGain) { return; }
+    var t = ctx.currentTime;
+    try {
+      audio.duckGain.gain.cancelScheduledValues(t);
+      audio.duckGain.gain.setValueAtTime(Math.max(0.0001, audio.duckGain.gain.value), t);
+      audio.duckGain.gain.linearRampToValueAtTime(1, t + 0.45);
+    } catch (e) {}
+  }
+
+  function releaseDuckSoon() {
+    if (duckReleaseTimer) { clearTimeout(duckReleaseTimer); }
+    duckReleaseTimer = setTimeout(function () {
+      duckReleaseTimer = null;
+      releaseDuck();
+    }, 160);
+  }
+
+  /* ---------- BGM 予備（音声ファイルが読めないとき用の簡易シンセ） ---------- */
+  var proc = { on: false, step: 0, nextTime: 0, timer: null, noise: null };
+  var PROC_BPM = 134;
+  var PROC_STEP_SEC = 60 / PROC_BPM / 4;
+  var PROC_STEPS = 8 * 16;
+  var PROC_CHORDS = [
+    { bass: 48, tones: [60, 64, 67] },
+    { bass: 55, tones: [59, 62, 67] },
+    { bass: 57, tones: [60, 64, 69] },
+    { bass: 52, tones: [59, 64, 67] },
+    { bass: 53, tones: [60, 65, 69] },
+    { bass: 48, tones: [60, 64, 67] },
+    { bass: 53, tones: [60, 65, 69] },
+    { bass: 55, tones: [59, 62, 67] }
+  ];
+  var PROC_MELODY = [
+    [76, 0, 79, 0, 84, 0, 79, 0, 81, 0, 79, 0, 76, 0, 74, 0],
+    [74, 0, 79, 0, 83, 0, 79, 0, 86, 0, 83, 0, 79, 0, 74, 0],
+    [76, 0, 81, 0, 84, 0, 81, 0, 88, 0, 84, 0, 81, 0, 79, 0],
+    [71, 0, 76, 0, 79, 0, 76, 0, 83, 0, 79, 0, 76, 74, 71, 0],
+    [77, 0, 81, 0, 84, 0, 81, 0, 84, 81, 79, 0, 81, 0, 84, 0],
+    [84, 0, 81, 0, 79, 0, 76, 0, 79, 0, 81, 0, 84, 0, 86, 0],
+    [77, 0, 81, 0, 84, 0, 86, 0, 84, 0, 81, 0, 77, 0, 81, 0],
+    [79, 0, 83, 0, 86, 0, 83, 0, 79, 0, 83, 0, 86, 88, 86, 83]
+  ];
+
+  function procHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  function procNoiseBuf() {
+    if (proc.noise) { return proc.noise; }
+    var len = Math.floor(audio.ctx.sampleRate * 0.6);
+    proc.noise = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
+    var d = proc.noise.getChannelData(0);
+    for (var i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
+    return proc.noise;
+  }
+
+  function procTone(freq, t, dur, vol, type, cutoff) {
+    var ctx = audio.ctx;
+    if (!ctx) { return; }
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    var f = ctx.createBiquadFilter();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t);
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(cutoff || 4000, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(audio.bgmGain);
+    o.start(t); o.stop(t + dur + 0.03);
+    o.onended = function () { try { o.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
+  }
+
+  function procNoiseAt(t, dur, vol, type, freq, q) {
+    var ctx = audio.ctx;
+    if (!ctx) { return; }
+    var s = ctx.createBufferSource();
+    s.buffer = procNoiseBuf();
+    var f = ctx.createBiquadFilter();
+    f.type = type || 'highpass';
+    f.frequency.setValueAtTime(freq || 7000, t);
+    if (q) { f.Q.value = q; }
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(audio.bgmGain);
+    s.start(t); s.stop(t + dur + 0.02);
+    s.onended = function () { try { s.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
+  }
+
+  function procKick(t, vol) {
+    var ctx = audio.ctx;
+    if (!ctx) { return; }
+    var o = ctx.createOscillator();
+    var g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+    o.connect(g); g.connect(audio.bgmGain);
+    o.start(t); o.stop(t + 0.24);
+    o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (e) {} };
+  }
+
+  function procStep(step, t) {
+    var bar = Math.floor(step / 16) % 8;
+    var s = step % 16;
+    var ch = PROC_CHORDS[bar];
+    var last = (bar === 7);
+
+    if (s === 0) {
+      for (var i = 0; i < 3; i++) { procTone(procHz(ch.tones[i]), t, PROC_STEP_SEC * 15, 0.020, 'sine', 1600); }
+    }
+    if (s % 4 === 0) { procKick(t, 0.20); }
+    if (s === 4 || s === 12) { procNoiseAt(t, 0.11, 0.07, 'bandpass', 1800, 1.2); }
+    if (s % 2 === 0) { procNoiseAt(t, 0.035, (s % 4 === 2) ? 0.045 : 0.028, 'highpass', 8000, 0.9); }
+    else { procNoiseAt(t, 0.03, 0.012, 'bandpass', 6000, 1.0); }
+
+    if (s % 2 === 0) {
+      var octUp = (s === 6 || s === 14);
+      var bassMidi = ch.bass + (octUp ? 12 : 0);
+      procTone(procHz(bassMidi), t, PROC_STEP_SEC * 1.5, 0.15, 'triangle', 700);
+      procTone(procHz(bassMidi - 12), t, PROC_STEP_SEC * 1.4, 0.08, 'sine', 400);
+    }
+    if (s === 4 || s === 12) {
+      for (var c = 0; c < 3; c++) {
+        procTone(procHz(ch.tones[c] + 12), t, PROC_STEP_SEC * 1.3, 0.030, 'sawtooth', 2600);
+      }
+    }
+    if (last && s >= 12) { procNoiseAt(t, 0.08, 0.05 + (s - 12) * 0.012, 'bandpass', 1900, 1.1); }
+
+    var m = PROC_MELODY[bar][s];
+    if (m) {
+      var f = procHz(m);
+      procTone(f, t, 0.30, 0.085, 'triangle', 5200);
+      procTone(f * 2, t, 0.14, 0.028, 'sine', 8000);
+      procTone(f * 4.02, t, 0.07, 0.012, 'sine', 9000);
+    }
+  }
+
+  function procScheduler() {
+    if (!proc.on || !audio.ctx) { return; }
+    if (proc.nextTime < audio.ctx.currentTime - 0.15) {
+      proc.nextTime = audio.ctx.currentTime + 0.05;
+      proc.step = 0;
+    }
+    var horizon = audio.ctx.currentTime + 0.25;
+    var guard = 0;
+    while (proc.nextTime < horizon && guard < 48) {
+      procStep(proc.step, proc.nextTime);
+      proc.nextTime += PROC_STEP_SEC;
+      proc.step = (proc.step + 1) % PROC_STEPS;
+      guard++;
+    }
+  }
+
+  function startProceduralBgm() {
+    if (!settings.bgm || !ensureCtx()) { return; }
+    if (proc.on) { return; }
+    rampBgm(bgmTargetGain(), 0.6);
+    proc.on = true;
+    proc.step = 0;
+    proc.nextTime = audio.ctx.currentTime + 0.08;
+    audio.bgmMode = 'proc';
+    procScheduler();
+    if (proc.timer) { clearInterval(proc.timer); }
+    proc.timer = setInterval(procScheduler, 25);
+  }
+
+  function stopProceduralBgm() {
+    proc.on = false;
+    if (proc.timer) { clearInterval(proc.timer); proc.timer = null; }
   }
 
   /* =========================================================
@@ -638,7 +1274,6 @@
     cheerText.textContent = text;
     cheerText.classList.toggle('big', text.length <= 12);
     cheerCard.classList.remove('pop');
-    // リフローを挟んでアニメーションを再生し直す
     void cheerCard.offsetWidth;
     cheerCard.classList.add('pop');
     if (popTimer) { clearTimeout(popTimer); }
@@ -656,9 +1291,7 @@
     return pad2(m) + ':' + pad2(s);
   }
 
-  function updateElapsed(ms) {
-    elapsedEl.textContent = formatElapsed(ms);
-  }
+  function updateElapsed(ms) { elapsedEl.textContent = formatElapsed(ms); }
 
   function todayKey() {
     var d = new Date();
@@ -683,514 +1316,12 @@
   }
 
   /* =========================================================
-     audio (Web Audio API)
-     ========================================================= */
-  var actx = null;
-  var master = null;
-
-  function ensureAudioContext() {
-    var Ctor = window.AudioContext || window.webkitAudioContext;
-    if (!Ctor) { return null; }
-    if (!actx) {
-      try {
-        actx = new Ctor();
-        master = actx.createGain();
-        master.gain.value = 0.85;
-        master.connect(actx.destination);
-      } catch (e) {
-        actx = null;
-        master = null;
-        return null;
-      }
-    }
-    return actx;
-  }
-
-  function initAudio() {
-    if (!settings.sfx) { return null; }
-    var a = ensureAudioContext();
-    if (!a) { return null; }
-    if (actx.state === 'suspended' && actx.resume) {
-      try { actx.resume(); } catch (e) {}
-    }
-    return actx;
-  }
-
-  function tone(freq, delay, dur, type, vol) {
-    if (!actx || !master) { return; }
-    var t0 = actx.currentTime + delay;
-    var osc = actx.createOscillator();
-    var gain = actx.createGain();
-    osc.type = type || 'triangle';
-    osc.frequency.setValueAtTime(freq, t0);
-    gain.gain.setValueAtTime(0.0001, t0);
-    gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(gain);
-    gain.connect(master);
-    osc.start(t0);
-    osc.stop(t0 + dur + 0.06);
-  }
-
-  function playStartSE() {
-    if (!settings.sfx || !initAudio()) { return; }
-    tone(523.25, 0.00, 0.16, 'square', 0.07);
-    tone(659.25, 0.09, 0.16, 'square', 0.07);
-    tone(783.99, 0.18, 0.16, 'square', 0.08);
-    tone(1046.50, 0.27, 0.34, 'triangle', 0.13);
-  }
-
-  function playChime() {
-    if (!settings.sfx || !initAudio()) { return; }
-    tone(987.77, 0.00, 0.45, 'sine', 0.13);
-    tone(1318.51, 0.11, 0.55, 'sine', 0.11);
-    tone(1975.53, 0.22, 0.40, 'triangle', 0.045);
-  }
-
-  function playFanfare() {
-    if (!settings.sfx || !initAudio()) { return; }
-    tone(523.25, 0.00, 0.15, 'square', 0.075);
-    tone(659.25, 0.14, 0.15, 'square', 0.075);
-    tone(783.99, 0.28, 0.15, 'square', 0.08);
-    tone(1046.50, 0.42, 0.30, 'triangle', 0.14);
-    tone(523.25, 0.56, 0.55, 'sine', 0.07);
-    tone(659.25, 0.56, 0.55, 'sine', 0.06);
-    tone(783.99, 0.56, 0.55, 'sine', 0.06);
-    tone(1046.50, 0.56, 0.55, 'sine', 0.06);
-    tone(1567.98, 0.62, 0.45, 'triangle', 0.05);
-    tone(2093.00, 0.70, 0.40, 'sine', 0.035);
-  }
-
-  function playTick() {
-    if (!settings.sfx || !initAudio()) { return; }
-    tone(1244.51, 0, 0.07, 'square', 0.045);
-  }
-
-  /* =========================================================
-     BGM（Web Audio APIで生成する軽快なループ）
-     外部音声ファイルなし。8小節（C - G - Am - F ...）の明るい
-     ループを先読みスケジューラで鳴らし、声の間だけ音量を下げる
-     ========================================================= */
-  var BGM_TEMPO = 126;                        // BPM
-  var BGM_STEP_SEC = 60 / BGM_TEMPO / 4;      // 16分音符の長さ
-  var BGM_BARS = 8;
-  var BGM_TOTAL_STEPS = BGM_BARS * 16;
-
-  // I - V - vi - IV を基本にした明るい進行（最後の2小節で展開）
-  var BGM_PROG = [
-    { bass: 48, tones: [60, 64, 67, 72] }, // C
-    { bass: 43, tones: [59, 62, 67, 71] }, // G
-    { bass: 45, tones: [60, 64, 69, 72] }, // Am
-    { bass: 41, tones: [60, 65, 69, 72] }, // F
-    { bass: 48, tones: [60, 64, 67, 72] }, // C
-    { bass: 43, tones: [59, 62, 67, 71] }, // G
-    { bass: 41, tones: [60, 65, 69, 72] }, // F
-    { bass: 43, tones: [59, 62, 67, 71] }  // G
-  ];
-  var BGM_ARP_A = [0, 1, 2, 3, 2, 1, 2, 3];
-  var BGM_ARP_B = [3, 2, 1, 0, 1, 2, 3, 2];
-
-  var bgm = {
-    playing: false,
-    timer: null,
-    step: 0,
-    nextTime: 0,
-    bus: null,     // 音量つまみ
-    duck: null,    // 声の間の音量下げ
-    noise: null,   // ハイハット用ノイズ
-    duckTimer: null
-  };
-
-  function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-
-  function bgmVolumeGain() {
-    var v = Math.max(0, Math.min(100, Number(settings.bgmVolume)));
-    if (isNaN(v)) { v = DEFAULTS.bgmVolume; }
-    return (v / 100) * 0.6;
-  }
-
-  function buildBgmChain() {
-    if (!actx || !master) { return false; }
-    if (!bgm.bus) {
-      try {
-        bgm.bus = actx.createGain();
-        bgm.duck = actx.createGain();
-        bgm.bus.gain.value = 0.0001;
-        bgm.duck.gain.value = 1;
-        bgm.bus.connect(bgm.duck);
-        bgm.duck.connect(master);
-      } catch (e) {
-        bgm.bus = null;
-        bgm.duck = null;
-        return false;
-      }
-    }
-    return true;
-  }
-
-  function bgmNoiseBuffer() {
-    if (bgm.noise) { return bgm.noise; }
-    var len = Math.floor(actx.sampleRate * 0.5);
-    var buf = actx.createBuffer(1, len, actx.sampleRate);
-    var data = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) { data[i] = Math.random() * 2 - 1; }
-    bgm.noise = buf;
-    return buf;
-  }
-
-  // 音程のある音（アルペジオ・ベース・パッド）
-  function bgmTone(freq, t, dur, vol, type, cutoff, attack) {
-    if (!bgm.bus) { return; }
-    var o = actx.createOscillator();
-    var g = actx.createGain();
-    var f = actx.createBiquadFilter();
-    var a = attack || 0.008;
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    f.type = 'lowpass';
-    f.frequency.setValueAtTime(cutoff || 5000, t);
-    if (dur > 0.4 && cutoff) {
-      f.frequency.exponentialRampToValueAtTime(Math.max(240, cutoff * 0.5), t + dur);
-    }
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + a);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f);
-    f.connect(g);
-    g.connect(bgm.bus);
-    o.start(t);
-    o.stop(t + dur + 0.03);
-    o.onended = function () {
-      try { o.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {}
-    };
-  }
-
-  // ノイズ系（ハイハット・スネア）
-  function bgmNoise(t, dur, vol, filterType, freq, q) {
-    if (!bgm.bus) { return; }
-    var src = actx.createBufferSource();
-    var f = actx.createBiquadFilter();
-    var g = actx.createGain();
-    src.buffer = bgmNoiseBuffer();
-    f.type = filterType || 'highpass';
-    f.frequency.setValueAtTime(freq || 7000, t);
-    if (q) { f.Q.value = q; }
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    src.connect(f);
-    f.connect(g);
-    g.connect(bgm.bus);
-    src.start(t);
-    src.stop(t + dur + 0.02);
-    src.onended = function () {
-      try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {}
-    };
-  }
-
-  function bgmKick(t, vol) {
-    if (!bgm.bus) { return; }
-    var o = actx.createOscillator();
-    var g = actx.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(140, t);
-    o.frequency.exponentialRampToValueAtTime(46, t + 0.13);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.006);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-    o.connect(g);
-    g.connect(bgm.bus);
-    o.start(t);
-    o.stop(t + 0.24);
-    o.onended = function () {
-      try { o.disconnect(); g.disconnect(); } catch (e) {}
-    };
-  }
-
-  function bgmPad(chord, t) {
-    var dur = BGM_STEP_SEC * 15.2;
-    for (var i = 0; i < 3; i++) {
-      bgmTone(midiToHz(chord.tones[i]), t, dur, 0.026, 'sine', 1700, 0.35);
-    }
-  }
-
-  // 1ステップ（16分音符）分の音を並べる
-  function scheduleBgmStep(step, t) {
-    var bar = Math.floor(step / 16) % BGM_BARS;
-    var s = step % 16;
-    var chord = BGM_PROG[bar];
-
-    if (s === 0) { bgmPad(chord, t); }
-
-    // アルペジオ（8分音符）: 明るいシンセのきらめき
-    if (s % 2 === 0) {
-      var seq = (bar % 4 === 1 || bar % 4 === 3) ? BGM_ARP_B : BGM_ARP_A;
-      bgmTone(midiToHz(chord.tones[seq[s / 2]] + 12), t, 0.17, 0.085, 'triangle', 5600, 0.008);
-      if (s === 0 && bar % 4 === 0) {
-        bgmTone(midiToHz(chord.tones[2] + 24), t + 0.01, 0.55, 0.03, 'sine', 9000, 0.01);
-      }
-    }
-
-    // ベース: ルートと5度で軽く弾む
-    if (s === 0)  { bgmTone(midiToHz(chord.bass), t, 0.26, 0.17, 'triangle', 700, 0.006); }
-    if (s === 3)  { bgmTone(midiToHz(chord.bass), t, 0.12, 0.11, 'triangle', 700, 0.006); }
-    if (s === 6)  { bgmTone(midiToHz(chord.bass + 7), t, 0.14, 0.10, 'triangle', 700, 0.006); }
-    if (s === 8)  { bgmTone(midiToHz(chord.bass), t, 0.26, 0.17, 'triangle', 700, 0.006); }
-    if (s === 11) { bgmTone(midiToHz(chord.bass), t, 0.12, 0.11, 'triangle', 700, 0.006); }
-    if (s === 14) { bgmTone(midiToHz(chord.bass + 7), t, 0.14, 0.10, 'triangle', 700, 0.006); }
-
-    // リズム: 裏拍のハイハット＋キック＋軽いスネア
-    if (s % 2 === 0) {
-      var accent = (s % 4 === 2);
-      bgmNoise(t, accent ? 0.045 : 0.03, accent ? 0.06 : 0.035, 'highpass', 7000, 0.9);
-    }
-    if (s === 0 || s === 8) { bgmKick(t, 0.22); }
-    if (s === 4 || s === 12) { bgmNoise(t, 0.1, 0.08, 'bandpass', 1800, 1.2); }
-    if (s === 15) { bgmNoise(t, 0.09, 0.035, 'highpass', 8200, 0.8); }
-  }
-
-  // 0.25秒先まで予約しておく先読みスケジューラ
-  function bgmScheduler() {
-    if (!bgm.playing || !actx) { return; }
-    if (bgm.nextTime < actx.currentTime - 0.12) {
-      // バックグラウンドから戻ったときなどに溜まった分を一気に鳴らさない
-      bgm.nextTime = actx.currentTime + 0.06;
-      bgm.step = 0;
-    }
-    var horizon = actx.currentTime + 0.25;
-    var guard = 0;
-    while (bgm.nextTime < horizon && guard < 64) {
-      scheduleBgmStep(bgm.step, bgm.nextTime);
-      bgm.nextTime += BGM_STEP_SEC;
-      bgm.step = (bgm.step + 1) % BGM_TOTAL_STEPS;
-      guard++;
-    }
-  }
-
-  function startBgm() {
-    if (!settings.bgm) { return; }
-    if (!ensureAudioContext()) { return; }
-    if (actx.state === 'suspended' && actx.resume) {
-      try { actx.resume(); } catch (e) {}
-    }
-    if (!buildBgmChain()) { return; }
-
-    var t = actx.currentTime;
-    try {
-      bgm.bus.gain.cancelScheduledValues(t);
-      bgm.bus.gain.setValueAtTime(Math.max(0.0001, bgm.bus.gain.value), t);
-      bgm.bus.gain.linearRampToValueAtTime(Math.max(0.0001, bgmVolumeGain()), t + 0.4);
-    } catch (e) {}
-
-    bgm.playing = true;
-    bgm.step = 0;
-    bgm.nextTime = actx.currentTime + 0.08;
-    bgmScheduler();
-    if (bgm.timer) { clearInterval(bgm.timer); }
-    bgm.timer = setInterval(bgmScheduler, 25);
-  }
-
-  function stopBgm() {
-    bgm.playing = false;
-    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
-    releaseBgmDuck();
-    if (!actx || !bgm.bus) { return; }
-    var t = actx.currentTime;
-    try {
-      bgm.bus.gain.cancelScheduledValues(t);
-      bgm.bus.gain.setValueAtTime(Math.max(0.0001, bgm.bus.gain.value), t);
-      bgm.bus.gain.linearRampToValueAtTime(0.0001, t + 0.18);
-    } catch (e) {}
-  }
-
-  // 声の間だけBGMを下げる（ダッキング）
-  function duckBgmOn() {
-    if (!actx || !bgm.duck || !bgm.playing) { return; }
-    var t = actx.currentTime;
-    try {
-      bgm.duck.gain.cancelScheduledValues(t);
-      bgm.duck.gain.setValueAtTime(Math.max(0.0001, bgm.duck.gain.value), t);
-      bgm.duck.gain.linearRampToValueAtTime(0.3, t + 0.15);
-    } catch (e) {}
-  }
-
-  function releaseBgmDuck() {
-    if (bgm.duckTimer) { clearTimeout(bgm.duckTimer); bgm.duckTimer = null; }
-    if (!actx || !bgm.duck) { return; }
-    var t = actx.currentTime;
-    try {
-      bgm.duck.gain.cancelScheduledValues(t);
-      bgm.duck.gain.setValueAtTime(Math.max(0.0001, bgm.duck.gain.value), t);
-      bgm.duck.gain.linearRampToValueAtTime(1, t + 0.5);
-    } catch (e) {}
-  }
-
-  // 発話の長さからおおよその終了時刻を出し、安全タイマーで必ず戻す
-  function duckBgmForSpeech(text) {
-    if (!bgm.playing) { return; }
-    duckBgmOn();
-    if (bgm.duckTimer) { clearTimeout(bgm.duckTimer); }
-    var rate = Math.max(0.6, Number(settings.rate) || 1);
-    var estimate = 1200 + String(text || '').length * 190 / rate;
-    if (estimate > 15000) { estimate = 15000; }
-    bgm.duckTimer = setTimeout(function () {
-      bgm.duckTimer = null;
-      releaseBgmDuck();
-    }, estimate);
-  }
-
-  /* =========================================================
-     speech synthesis
-     ========================================================= */
-  var voices = [];
-  var voicesLoaded = false;
-  var voiceAttempts = 0;
-  var speechUnlocked = false; // iOSで最初の発話が成功したか
-
-  function supportedSpeech() {
-    return ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
-  }
-
-  function getSelectedVoice() {
-    if (!voices.length) { return null; }
-    for (var i = 0; i < voices.length; i++) {
-      if (voices[i].voiceURI === settings.voiceURI) { return voices[i]; }
-    }
-    return voices[0];
-  }
-
-  function loadVoices() {
-    if (!supportedSpeech()) {
-      voiceSelect.innerHTML = '<option>この端末では音声合成が使えません</option>';
-      voiceNote.textContent = '音声は使えませんが、画面のメッセージで応援します';
-      return;
-    }
-    var all = [];
-    try { all = window.speechSynthesis.getVoices() || []; } catch (e) { all = []; }
-
-    var ja = all.filter(function (v) { return /^ja([-_]|$)/i.test(v.lang || ''); });
-    var list = ja.length ? ja : all;
-    if (!list.length) {
-      voiceAttempts += 1;
-      if (voiceAttempts >= 3) {
-        voiceSelect.innerHTML = '<option value="">音声が見つかりません</option>';
-        voiceNote.textContent = 'この端末で音声が見つかりませんでした。画面のメッセージで応援します（iPhoneの設定で声を追加できます）。';
-      } else if (!voiceSelect.options.length || voiceSelect.options[0].textContent.indexOf('音声') === -1) {
-        voiceSelect.innerHTML = '<option value="">音声を読み込み中…</option>';
-      }
-      return;
-    }
-
-    voices = list;
-    voicesLoaded = true;
-
-    var prev = settings.voiceURI;
-    voiceSelect.innerHTML = '';
-    list.forEach(function (v) {
-      var opt = document.createElement('option');
-      opt.value = v.voiceURI;
-      opt.textContent = v.name + '（' + v.lang + '）';
-      voiceSelect.appendChild(opt);
-    });
-
-    var maleRe = /otoya|hattori|ichiro|keita|male|takumi|naoki|daichi|koutarou|kotaro|kenta|shinji|takuya|yusuke/i;
-    var maleVoice = null;
-    for (var b = 0; b < list.length; b++) {
-      if (maleRe.test(list[b].name || '')) { maleVoice = list[b]; break; }
-    }
-
-    var target = null;
-    if (!settings.voiceAuto) {
-      for (var j = 0; j < list.length; j++) {
-        if (list[j].voiceURI === prev) { target = list[j]; break; }
-      }
-    }
-    if (!target && settings.voiceAuto && maleVoice) { target = maleVoice; }
-    if (!target) {
-      var prefer = /kyoko|o-?ren|google|siri|enhanced|premium/i;
-      for (var k = 0; k < list.length; k++) {
-        if (prefer.test(list[k].name || '')) { target = list[k]; break; }
-      }
-    }
-    if (!target) { target = list[0]; }
-
-    voiceSelect.value = target.voiceURI;
-    if (settings.voiceURI !== target.voiceURI) { settings.voiceURI = target.voiceURI; }
-
-    // 初回起動で男性の声が無い場合は、自動で少し低めのピッチにする
-    if (!hadSavedSettings && !maleVoice && settings.pitch === DEFAULTS.pitch) {
-      settings.pitch = 0.8;
-      syncSettingsUI();
-    }
-    saveSettings();
-
-    if (maleVoice && target.voiceURI === maleVoice.voiceURI) {
-      voiceNote.textContent = '男性の声「' + maleVoice.name + '」を自動選択しました。';
-    } else if (ja.length) {
-      voiceNote.textContent = '日本語の音声が ' + ja.length + ' 種類見つかりました。男性の声が無い場合は「低め（男性風）」がおすすめです。';
-    } else {
-      voiceNote.textContent = '日本語音声が見つからないため、利用可能な音声を表示しています。';
-    }
-  }
-
-  function speakNow(text) {
-    if (!settings.voice || !supportedSpeech()) { return; }
-    var synth = window.speechSynthesis;
-    var u = new SpeechSynthesisUtterance(text);
-    var v = getSelectedVoice();
-    if (v) {
-      u.voice = v;
-      u.lang = v.lang || 'ja-JP';
-    } else {
-      u.lang = 'ja-JP';
-    }
-    u.pitch = Number(settings.pitch);
-    u.rate = Number(settings.rate);
-    u.volume = 1;
-
-    // 声の間はBGMを控えめにして、聞き取りやすくする
-    duckBgmForSpeech(text);
-    u.onstart = function () { duckBgmForSpeech(text); };
-    u.onend = function () { releaseBgmDuck(); };
-    u.onerror = function () { releaseBgmDuck(); };
-
-    var busy = false;
-    try { busy = synth.speaking || synth.pending; } catch (e) { busy = false; }
-
-    if (busy) {
-      try { synth.cancel(); } catch (e) {}
-      // iOS Safari は cancel 直後の speak を取りこぼすことがあるため少し待つ
-      setTimeout(function () {
-        try { synth.speak(u); } catch (e) {}
-      }, 90);
-    } else {
-      try { synth.speak(u); } catch (e) {}
-      speechUnlocked = true;
-    }
-  }
-
-  // 効果音の後に声を出す。ただしiOSでまだ一度も発話できていない場合は
-  // タップの操作内で即座に話す（自動再生制限でブロックされないように）
-  function speakAfter(phrase, delay) {
-    if (!settings.sfx || !speechUnlocked) {
-      speakNow(phrase);
-      return;
-    }
-    setTimeout(function () { speakNow(phrase); }, delay);
-  }
-
-  function stopSpeech() {
-    releaseBgmDuck();
-    if (!supportedSpeech()) { return; }
-    try { window.speechSynthesis.cancel(); } catch (e) {}
-  }
-
-  /* =========================================================
-     timer state
+     timer
      ========================================================= */
   var running = false;
-  var runStart = 0;       // performance.now() at the moment of (re)start
-  var baseElapsed = 0;    // accumulated elapsed while paused
-  var nextAt = 0;         // performance.now() of the next cheer
+  var runStart = 0;
+  var baseElapsed = 0;
+  var nextAt = 0;
   var tickId = null;
   var lastTickSecond = -1;
 
@@ -1199,19 +1330,19 @@
   function updateGauge(remain, total) {
     var ratio = Math.max(0, Math.min(1, remain / total));
     gaugeFill.style.width = (ratio * 100).toFixed(1) + '%';
-    if (ratio <= 0.3) {
-      gaugeFill.classList.add('hot');
-    } else {
-      gaugeFill.classList.remove('hot');
-    }
+    if (ratio <= 0.3) { gaugeFill.classList.add('hot'); } else { gaugeFill.classList.remove('hot'); }
     remainText.textContent = 'あと ' + Math.ceil(remain / 1000) + ' 秒';
   }
 
+  function joinText(items) {
+    return items.map(function (it) { return it.text; }).join(' ');
+  }
+
   function fireCheer() {
-    var phrase = composeDuring();
-    showCheer(phrase);
-    if (settings.sfx) { playChime(); }
-    speakAfter(phrase, 420);
+    var items = composeCheer();
+    showCheer(joinText(items));
+    seChime();
+    setTimeout(function () { playLine(items); }, 230);
   }
 
   function tick() {
@@ -1247,7 +1378,7 @@
     var sec = Math.ceil(remain / 1000);
     if (sec <= 3 && sec >= 1 && sec !== lastTickSecond) {
       lastTickSecond = sec;
-      playTick();
+      seTick();
     }
   }
 
@@ -1258,27 +1389,24 @@
   }
 
   function stopTickLoop() {
-    if (tickId !== null) {
-      clearInterval(tickId);
-      tickId = null;
-    }
+    if (tickId !== null) { clearInterval(tickId); tickId = null; }
   }
 
   function startRun() {
-    // ユーザー操作（クリック）の中で必ず最初の発話とBGMを始める = iOSの自動再生制限対策
-    ensureAudioContext();
+    // ユーザー操作の中で AudioContext を起こす = iOSの自動再生制限対策
+    unlockAudio();
+    preloadVoices();
     startBgm();
-    initAudio();
     running = true;
     runStart = performance.now();
     nextAt = runStart + intervalMs();
     lastTickSecond = -1;
 
-    playStartSE();
+    seStart();
 
-    var phrase = composeStart();
-    showCheer(phrase);
-    speakNow(phrase);
+    var items = [pickFrom(POOL.start)];
+    showCheer(joinText(items));
+    setTimeout(function () { playLine(items); }, 620);
 
     startBtn.textContent = '一時停止';
     startBtn.classList.add('pause');
@@ -1291,6 +1419,8 @@
     running = false;
     stopTickLoop();
     stopBgm();
+    currentSeq++;
+    stopSources();
     stopSpeech();
     startBtn.textContent = '応援スタート！';
     startBtn.classList.remove('pause');
@@ -1342,13 +1472,14 @@
   }
 
   function onDone() {
-    initAudio();
-    var phrase = composePraise();
-    showCheer(phrase);
-    playFanfare();
+    unlockAudio();
+    preloadVoices();
+    var items = [pickFrom(POOL.done)];
+    showCheer(joinText(items));
+    seFanfare();
     burst(doneBtn);
     incrementQuest();
-    speakAfter(phrase, 620);
+    setTimeout(function () { playLine(items); }, 760);
   }
 
   /* =========================================================
@@ -1378,7 +1509,6 @@
         if (running) {
           nextAt = performance.now() + intervalMs();
           lastTickSecond = -1;
-          remainText.textContent = 'あと ' + settings.interval + ' 秒';
           updateGauge(intervalMs(), intervalMs());
         } else {
           remainText.textContent = '-- 秒';
@@ -1461,35 +1591,15 @@
   /* =========================================================
      settings UI sync
      ========================================================= */
-  function highlightPresets() {
-    var nodes = pitchPresets.querySelectorAll('.preset');
-    for (var i = 0; i < nodes.length; i++) {
-      var p = Number(nodes[i].getAttribute('data-pitch'));
-      var on = Math.abs(p - Number(settings.pitch)) < 0.001;
-      nodes[i].classList.toggle('active', on);
-    }
-  }
-
   function syncSettingsUI() {
     voiceToggle.checked = !!settings.voice;
     sfxToggle.checked = !!settings.sfx;
     bgmToggle.checked = !!settings.bgm;
     bgmRange.value = String(Math.round(settings.bgmVolume));
     bgmVal.textContent = String(Math.round(settings.bgmVolume));
-    pitchRange.value = String(settings.pitch);
-    pitchVal.textContent = Number(settings.pitch).toFixed(2);
-    rateRange.value = String(settings.rate);
-    rateVal.textContent = Number(settings.rate).toFixed(2);
+    speedRange.value = String(settings.speed);
+    speedVal.textContent = Number(settings.speed).toFixed(2) + '倍';
     highlightChips();
-    highlightPresets();
-  }
-
-  function applyPitchPreset(value) {
-    settings.pitch = Number(value);
-    saveSettings();
-    syncSettingsUI();
-    initAudio();
-    speakNow('よし！この声でいくぞ！頑張れ！');
   }
 
   /* =========================================================
@@ -1499,25 +1609,30 @@
   doneBtn.addEventListener('click', onDone);
 
   nowBtn.addEventListener('click', function () {
-    initAudio();
-    var phrase = running ? composeDuring() : composeStart();
-    showCheer(phrase);
-    if (settings.sfx) { playChime(); }
-    speakAfter(phrase, 300);
+    unlockAudio();
+    preloadVoices();
+    var items = running ? composeCheer() : [pickFrom(POOL.start)];
+    showCheer(joinText(items));
+    seChime();
+    setTimeout(function () { playLine(items); }, 230);
   });
 
   voiceToggle.addEventListener('change', function () {
     settings.voice = voiceToggle.checked;
     saveSettings();
-    if (!settings.voice) { stopSpeech(); }
+    if (!settings.voice) {
+      currentSeq++;
+      stopSources();
+      stopSpeech();
+    }
   });
 
   sfxToggle.addEventListener('change', function () {
     settings.sfx = sfxToggle.checked;
     saveSettings();
     if (settings.sfx) {
-      initAudio();
-      playChime();
+      unlockAudio();
+      seChime();
     }
   });
 
@@ -1535,16 +1650,6 @@
     }
   });
 
-  function applyBgmVolume() {
-    if (!bgm.playing || !actx || !bgm.bus) { return; }
-    var t = actx.currentTime;
-    try {
-      bgm.bus.gain.cancelScheduledValues(t);
-      bgm.bus.gain.setValueAtTime(Math.max(0.0001, bgm.bus.gain.value), t);
-      bgm.bus.gain.linearRampToValueAtTime(Math.max(0.0001, bgmVolumeGain()), t + 0.08);
-    } catch (e) {}
-  }
-
   bgmRange.addEventListener('input', function () {
     settings.bgmVolume = Math.max(0, Math.min(100, Number(bgmRange.value) || 0));
     bgmVal.textContent = String(Math.round(settings.bgmVolume));
@@ -1555,51 +1660,23 @@
     saveSettings();
   });
 
-  voiceSelect.addEventListener('change', function () {
-    settings.voiceURI = voiceSelect.value;
-    settings.voiceAuto = false;
-    saveSettings();
-    if (!supportedSpeech()) { return; }
-    var v = getSelectedVoice();
-    if (v) {
-      speakNow('よし、この声で一緒に頑張ろう！いくぞ！');
-    }
+  speedRange.addEventListener('input', function () {
+    settings.speed = Math.max(0.9, Math.min(1.2, Number(speedRange.value) || 1));
+    speedVal.textContent = settings.speed.toFixed(2) + '倍';
   });
-
-  pitchRange.addEventListener('input', function () {
-    settings.pitch = Number(pitchRange.value);
-    pitchVal.textContent = settings.pitch.toFixed(2);
-    highlightPresets();
-  });
-  pitchRange.addEventListener('change', function () {
-    settings.pitch = Number(pitchRange.value);
-    saveSettings();
-    highlightPresets();
-  });
-
-  (function wirePresets() {
-    var nodes = pitchPresets.querySelectorAll('.preset');
-    for (var i = 0; i < nodes.length; i++) {
-      (function (btn) {
-        btn.addEventListener('click', function () {
-          applyPitchPreset(btn.getAttribute('data-pitch'));
-        });
-      })(nodes[i]);
-    }
-  })();
-
-  rateRange.addEventListener('input', function () {
-    settings.rate = Number(rateRange.value);
-    rateVal.textContent = settings.rate.toFixed(2);
-  });
-  rateRange.addEventListener('change', function () {
-    settings.rate = Number(rateRange.value);
+  speedRange.addEventListener('change', function () {
+    settings.speed = Math.max(0.9, Math.min(1.2, Number(speedRange.value) || 1));
+    speedVal.textContent = settings.speed.toFixed(2) + '倍';
     saveSettings();
   });
 
   testVoiceBtn.addEventListener('click', function () {
-    initAudio();
-    speakNow('よし！この声で君を全力応援するぞ！さあ、いけーっ！');
+    unlockAudio();
+    preloadVoices();
+    var items = [pickFrom(POOL.cheer)];
+    showCheer(joinText(items));
+    seChime();
+    setTimeout(function () { playLine(items); }, 230);
   });
 
   addCustomBtn.addEventListener('click', addCustom);
@@ -1622,14 +1699,16 @@
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       if (running) { tick(); }
-      if (bgm.playing && actx && actx.state === 'suspended' && actx.resume) {
-        try { actx.resume(); } catch (e) {}
+      if (audio.ctx && audio.ctx.state === 'suspended' && audio.ctx.resume) {
+        try { audio.ctx.resume(); } catch (e) {}
       }
     }
   });
 
   window.addEventListener('pagehide', function () {
     stopBgm();
+    currentSeq++;
+    stopSources();
     stopSpeech();
   });
 
@@ -1645,16 +1724,9 @@
     gaugeFill.style.width = '0%';
 
     if (supportedSpeech()) {
-      loadVoices();
-      try { window.speechSynthesis.addEventListener('voiceschanged', loadVoices); } catch (e) {}
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-      // iOS は音声リストの反映が遅いことがあるので数回リトライする
-      setTimeout(loadVoices, 500);
-      setTimeout(loadVoices, 1500);
-      setTimeout(function () { if (!voicesLoaded) { loadVoices(); } }, 3000);
-    } else {
-      voiceSelect.innerHTML = '<option>この端末では音声合成が使えません</option>';
-      voiceNote.textContent = '音声は使えませんが、画面のメッセージで応援します';
+      try { window.speechSynthesis.addEventListener('voiceschanged', pickTtsVoice); } catch (e) {}
+      window.speechSynthesis.onvoiceschanged = pickTtsVoice;
+      pickTtsVoice();
     }
   }
 
