@@ -329,7 +329,7 @@
     <div class="field">
       <div class="field-head">
         <div>
-          <div class="field-title">BGM（リングフィット風・3曲）</div>
+          <div class="field-title">BGM（ハイテンポ・3曲）</div>
           <div class="field-note">「応援スタート！」で流れ、「一時停止」で止まります。声の間は自動で小さくなります</div>
         </div>
         <label class="switch"><input type="checkbox" id="bgmToggle" checked><i></i></label>
@@ -340,7 +340,7 @@
       </div>
       <div class="field-note">初期値は声が聞き取りやすいように控えめです（この端末に保存）</div>
       <div class="bgm-now-row">
-        <span class="bgm-now" id="bgmNow">次の曲：アドベンチャー・ポップ</span>
+        <span class="bgm-now" id="bgmNow">次の曲：ハイスピード・ダッシュ</span>
         <button type="button" class="mini-btn" id="bgmNextBtn">🎵 次のBGMへ</button>
       </div>
       <select id="bgmRotateSel" class="mini-select" aria-label="BGMを切り替える間隔">
@@ -348,13 +348,13 @@
         <option value="180">3分ごとに切り替え</option>
         <option value="0">固定（自動で変えない）</option>
       </select>
-      <div class="field-note">軽快な3曲（アドベンチャー・ポップ／爽やかダッシュ／軽快グルーヴ）を、選んだ間隔でクロスフェードしながら順番に切り替えます</div>
+      <div class="field-note">やる気を焚きつけるハイテンポな3曲（ハイスピード・ダッシュ BPM156／ファイト・スパート BPM162／燃えるアドベンチャー BPM150）を、選んだ間隔でクロスフェードしながら順番に切り替えます</div>
     </div>
 
     <div class="field">
-      <div class="field-title">声の種類：収録ボイス（男性ナレーター・全20種）</div>
+      <div class="field-title">声の種類：複数ボイス（男女4パターン・全36種）</div>
       <div class="field-note">
-        「ナイス！」「その調子！」など20種類のセリフを、プロの男性ナレーションで録音してアプリに入れてあります。端末の読み上げ音声ではないので、iPhoneでもAndroidでも同じ声・同じノリで応援します。
+        「ナイス！」「天才！」「ノってきた！」など全36フレーズを、男性2人・女性2人の4キャラクター（爽やか熱血男性／力強い兄貴男性／元気いっぱい女性／優しめお姉さん女性）で収録しました。応援のたびに声が入れ替わり、ランダムに褒めます。端末の読み上げ音声ではないので、iPhoneでもAndroidでも同じ声・同じノリで応援します。
       </div>
     </div>
 
@@ -505,31 +505,47 @@
   }
 
   /* =========================================================
-     収録ボイス（v01〜v20）
+     収録ボイス（v01〜v36・男女4キャラクター）
      ========================================================= */
   var AUDIO_DIR = './audio/';
 
   var VOICES = [
-    { id: 'v01', text: 'さあ、始めよう！',           kind: 'start' },
-    { id: 'v02', text: 'いくぞ！今日もバッチリ！',     kind: 'start' },
-    { id: 'v03', text: '頑張れ！',                 kind: 'cheer' },
-    { id: 'v04', text: 'よしよし！',               kind: 'cheer' },
-    { id: 'v05', text: 'ナイス！',                 kind: 'cheer' },
-    { id: 'v06', text: 'すごいぞ！',               kind: 'cheer' },
-    { id: 'v07', text: 'その調子！',               kind: 'cheer' },
-    { id: 'v08', text: 'いいよ！',                 kind: 'cheer' },
-    { id: 'v09', text: 'オーケー！',               kind: 'cheer' },
-    { id: 'v10', text: '最高！',                   kind: 'cheer' },
-    { id: 'v11', text: '完璧！',                   kind: 'cheer' },
-    { id: 'v12', text: '素晴らしい！',             kind: 'cheer' },
-    { id: 'v13', text: 'よーし！',                 kind: 'cheer' },
-    { id: 'v14', text: 'エクセレント！',           kind: 'cheer' },
-    { id: 'v15', text: 'さすが！',                 kind: 'cheer' },
-    { id: 'v16', text: '凄すぎる！',               kind: 'cheer' },
-    { id: 'v17', text: 'それもやっちゃう？',       kind: 'cheer' },
-    { id: 'v18', text: 'パーフェクト！',           kind: 'cheer' },
-    { id: 'v19', text: 'お疲れ様！やりきったね！', kind: 'done' },
-    { id: 'v20', text: 'ビクトリー！今日も最高だったぞ！', kind: 'done' }
+    { id: 'v01', text: 'さあ、始めよう！', kind: 'start', char: 'A' },
+    { id: 'v02', text: 'いくぞ！今日もバッチリ！', kind: 'start', char: 'B' },
+    { id: 'v03', text: 'スタート！さあ行こう！', kind: 'start', char: 'C' },
+    { id: 'v04', text: '頑張れ！', kind: 'cheer', char: 'A' },
+    { id: 'v05', text: 'よしよし！', kind: 'cheer', char: 'D' },
+    { id: 'v06', text: 'ナイス！', kind: 'cheer', char: 'C' },
+    { id: 'v07', text: 'すごいぞ！', kind: 'cheer', char: 'B' },
+    { id: 'v08', text: 'その調子！', kind: 'cheer', char: 'A' },
+    { id: 'v09', text: 'いいよ！', kind: 'cheer', char: 'D' },
+    { id: 'v10', text: 'オーケー！', kind: 'cheer', char: 'B' },
+    { id: 'v11', text: '最高！', kind: 'cheer', char: 'C' },
+    { id: 'v12', text: '完璧！', kind: 'cheer', char: 'A' },
+    { id: 'v13', text: '素晴らしい！', kind: 'cheer', char: 'D' },
+    { id: 'v14', text: 'よーし！', kind: 'cheer', char: 'B' },
+    { id: 'v15', text: 'エクセレント！', kind: 'cheer', char: 'C' },
+    { id: 'v16', text: 'さすが！', kind: 'cheer', char: 'A' },
+    { id: 'v17', text: '凄すぎる！', kind: 'cheer', char: 'D' },
+    { id: 'v18', text: 'それもやっちゃう？', kind: 'cheer', char: 'B' },
+    { id: 'v19', text: 'パーフェクト！', kind: 'cheer', char: 'C' },
+    { id: 'v20', text: 'いいぞ！', kind: 'cheer', char: 'A' },
+    { id: 'v21', text: 'バッチリ！', kind: 'cheer', char: 'D' },
+    { id: 'v22', text: '神！', kind: 'cheer', char: 'C' },
+    { id: 'v23', text: '天才！', kind: 'cheer', char: 'B' },
+    { id: 'v24', text: 'ノってきた！', kind: 'cheer', char: 'A' },
+    { id: 'v25', text: '超ナイス！', kind: 'cheer', char: 'D' },
+    { id: 'v26', text: 'いいね！', kind: 'cheer', char: 'B' },
+    { id: 'v27', text: 'ファイト！', kind: 'cheer', char: 'C' },
+    { id: 'v28', text: '止まらないね！', kind: 'cheer', char: 'A' },
+    { id: 'v29', text: 'あと少し！', kind: 'cheer', char: 'D' },
+    { id: 'v30', text: 'やればできる！', kind: 'cheer', char: 'B' },
+    { id: 'v31', text: 'すごい集中力！', kind: 'cheer', char: 'C' },
+    { id: 'v32', text: 'お疲れ様！やりきったね！', kind: 'done', char: 'D' },
+    { id: 'v33', text: 'ビクトリー！今日も最高だったぞ！', kind: 'done', char: 'B' },
+    { id: 'v34', text: 'よく頑張った！お見事！', kind: 'done', char: 'A' },
+    { id: 'v35', text: 'よっしゃー！', kind: 'cheer', char: 'B' },
+    { id: 'v36', text: 'いけるいける！', kind: 'cheer', char: 'D' }
   ];
 
   var POOL = { start: [], cheer: [], done: [] };
@@ -589,9 +605,9 @@
 
   // 軽快な3曲（各8小節ループ）。BPMが違うので、ループ長も曲ごとに変わる
   var BGM_TRACKS = [
-    { file: 'bgm.mp3',  bpm: 134, name: 'アドベンチャー・ポップ' },
-    { file: 'bgm2.mp3', bpm: 138, name: '爽やかダッシュ' },
-    { file: 'bgm3.mp3', bpm: 130, name: '軽快グルーヴ' }
+    { file: 'bgm.mp3',  bpm: 156, name: 'ハイスピード・ダッシュ' },
+    { file: 'bgm2.mp3', bpm: 162, name: 'ファイト・スパート' },
+    { file: 'bgm3.mp3', bpm: 150, name: '燃えるアドベンチャー' }
   ];
 
   function bgmLoopSec(index) {
