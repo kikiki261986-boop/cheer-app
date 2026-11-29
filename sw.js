@@ -1,11 +1,11 @@
 /* 応援トレーナー Service Worker
-   ・全45ファイル（HTML・manifest・アイコン・BGM3曲・掛け声36本）を1本ずつ確実にキャッシュ
+   ・全46ファイル（HTML・manifest・アイコン・BGM3曲・掛け声36本・おふとん体操）を1本ずつ確実にキャッシュ
    ・キャッシュファーストで圏外でも再生できる
    ・更新時は CACHE_VERSION を上げる（古いキャッシュは自動削除）
 */
 'use strict';
 
-var CACHE_VERSION = 'cheer-app-v6-2026-11-29';
+var CACHE_VERSION = 'cheer-app-v7-2026-11-29';
 var PRECACHE = [
   './',
   './index.html',
@@ -15,7 +15,8 @@ var PRECACHE = [
   './icon-512.png',
   './audio/bgm.mp3',
   './audio/bgm2.mp3',
-  './audio/bgm3.mp3'
+  './audio/bgm3.mp3',
+  './audio/futon_stretch.mp3'
 ];
 (function () {
   for (var i = 1; i <= 36; i++) {
