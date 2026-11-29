@@ -989,6 +989,8 @@
 
   function resumeFuton() {
     if (!futonPlayer) { return; }
+    // 応援モードが鳴っていたら止める（音を重ねない）
+    if (running) { pauseRun(); }
     futonState.active = true;
     futonState.playing = true;
     try {
@@ -1765,7 +1767,7 @@
 
   function startRun() {
     // おふとん体操が鳴っていたら止める（音を重ねない）
-    if (futonState.playing) { stopFuton(); }
+    if (futonState.playing || futonState.active) { stopFuton(); }
     // ユーザー操作の中で AudioContext と <audio> を起こす = iOSの自動再生制限対策
     unlockAudio();
     primeVoicePlayer();
