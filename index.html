@@ -305,6 +305,12 @@
   }
   .toast.show{ opacity:1; transform:translate(-50%, 0); }
 
+  /* 画面には出さないが、iOSが「再生中のメディア」として扱えるようDOMに置いておく */
+  .bgm-player, .voice-player{
+    position:fixed; left:0; bottom:0; width:1px; height:1px;
+    opacity:0; pointer-events:none; overflow:hidden;
+  }
+
   .burst{
     position:fixed; font-size:26px; pointer-events:none; z-index:70;
     transform:translate(-50%,-50%);
@@ -382,6 +388,13 @@
       <div class="field-title">応援の間隔</div>
       <div class="chips" id="intervalChips"></div>
       <div class="field-note">5秒がいちばんテンポよく褒め続けます（再生中でもすぐ切り替わります）</div>
+    </div>
+
+    <div class="field">
+      <div class="field-title">🔒 ロック画面・画面オフでも鳴り続けます</div>
+      <div class="field-note">
+        「▶ 再生」を押したあとは、iPhoneの画面をロックしても応援とBGMが続きます。ロック画面のプレイヤー（▶ / ⏸）から再開・一時停止、⏭ でBGMの曲送り、⏮ で今すぐ応援もできます。※iOSではロック画面に音量スライダーは出ないので、音量は端末の音量ボタンで調整してください。
+      </div>
     </div>
 
     <div class="field">
@@ -472,10 +485,15 @@
 
   <p class="foot">
     音声とBGM（3曲）は同梱ファイル（audio/）を端末に保存して再生します<br>
+    ※画面をロックしても、ロック画面のプレイヤー（▶ / ⏸ / ⏭）から操作できます<br>
     ※一度開いて「オフライン準備OK」になれば、圏外でも再生できます<br>
     ※iPhoneではマナーモード中だと音声が出ないことがあります
   </p>
 </div>
+
+<!-- ロック画面・画面オフでも鳴り続けるためのプレイヤー（BGM＝土台／掛け声＝1本を使い回す） -->
+<audio id="bgmPlayer" class="bgm-player" preload="auto" loop playsinline aria-hidden="true"></audio>
+<audio id="voicePlayer" class="voice-player" preload="auto" playsinline aria-hidden="true"></audio>
 <script>
 (function () {
   'use strict';
@@ -515,6 +533,8 @@
   var heroHint     = $('heroHint');
   var offlineBadge = $('offlineBadge');
   var offlineText  = $('offlineText');
+  var bgmPlayer    = $('bgmPlayer');
+  var voicePlayer  = $('voicePlayer');
 
   /* =========================================================
      storage
@@ -679,18 +699,127 @@
   /* =========================================================
      audio engine
      ========================================================= */
+  /* iOS では Web Audio だけだと画面ロックで止まるので、
+     BGM と掛け声は HTML5 <audio> 要素で鳴らす（画面オフでも続く土台）。
+     Web Audio は「画面が出ているときの効果音（SE）」だけに使う。 */
   var audio = {
     ctx: null, master: null, voiceBus: null, sfxBus: null,
-    bgmGain: null, duckGain: null,
-    bufs: {}, loading: {}, failed: {},
-    bgmBufs: {}, bgmLoading: {},
-    bgmSrc: null, bgmSrcGain: null, bgmMode: 'none',  // 'none' | 'file' | 'proc'
+    bgmMode: 'none',          // 'none' | 'file'（BGM再生中） | 'silent'（BGMオフの無音キープ）
+    bgmSrc: '',
     bgmTrack: 0,
     bgmWanted: false,
-    unlocked: false,
-    sources: [],
-    elements: []
+    unlocked: false
   };
+
+  var bgmState = { playing: false, startedAt: 0, rotateAt: 0 };
+  var voiceState = { token: 0, playing: false, primed: false, id: '', src: '', lastSpokeAt: 0 };
+  var bgmDuckLevel = 1;
+  var duckReleaseTimer = null;
+  var bgmRotateTimer = null;
+
+  function nowMs() {
+    try {
+      if (window.performance && typeof window.performance.now === 'function') { return window.performance.now(); }
+    } catch (e) {}
+    return Date.now();
+  }
+
+  function isVisible() {
+    try { return document.visibilityState !== 'hidden'; } catch (e) { return true; }
+  }
+
+  /* =========================================================
+     Media Session API（ロック画面・イヤホンの ▶ / ⏸ / ⏭ / ⏮）
+     ========================================================= */
+  var MEDIA_TITLE = '応援トレーナー';
+  var MEDIA_ARTIST = '応援コーチ陣（36ボイス）';
+  var MEDIA_ARTWORK = [
+    { src: './icon-512.png', sizes: '512x512', type: 'image/png' },
+    { src: './icon-192.png', sizes: '192x192', type: 'image/png' }
+  ];
+
+  function absUrl(path) {
+    try {
+      var href = String((window.location && window.location.href) || '');
+      if (!/^https?:/i.test(href)) { return path; }
+      return href.replace(/[^\/]*$/, '') + String(path).replace(/^\.\//, '');
+    } catch (e) { return path; }
+  }
+
+  function getMediaSession() {
+    try {
+      var nav = (typeof navigator !== 'undefined') ? navigator : null;
+      if (nav && nav.mediaSession) { return nav.mediaSession; }
+    } catch (e) {}
+    try {
+      if (window.navigator && window.navigator.mediaSession) { return window.navigator.mediaSession; }
+    } catch (e) {}
+    return null;
+  }
+
+  function mediaArtworkList() {
+    var out = [];
+    for (var i = 0; i < MEDIA_ARTWORK.length; i++) {
+      out.push({
+        src: absUrl(MEDIA_ARTWORK[i].src),
+        sizes: MEDIA_ARTWORK[i].sizes,
+        type: MEDIA_ARTWORK[i].type
+      });
+    }
+    return out;
+  }
+
+  // いま鳴っている内容をロック画面のプレイヤーに出す
+  function updateMediaMetadata(title, album) {
+    var ms = getMediaSession();
+    if (!ms) { return; }
+    var t = title || lastCheerText || MEDIA_TITLE;
+    var track = BGM_TRACKS[normalizeTrackIndex(audio.bgmTrack)] || BGM_TRACKS[0];
+    var al = album || track.name;
+    var info = { title: t, artist: MEDIA_ARTIST, album: al, artwork: mediaArtworkList() };
+    try {
+      if (typeof window.MediaMetadata === 'function') {
+        ms.metadata = new window.MediaMetadata(info);
+      } else {
+        ms.metadata = info;
+      }
+    } catch (e) {
+      try { ms.metadata = info; } catch (e2) {}
+    }
+  }
+
+  function setMediaPlaybackState(state) {
+    var ms = getMediaSession();
+    if (!ms) { return; }
+    try { ms.playbackState = state; } catch (e) {}
+  }
+
+  function bindMediaAction(action, fn) {
+    var ms = getMediaSession();
+    if (!ms || typeof ms.setActionHandler !== 'function') { return false; }
+    try { ms.setActionHandler(action, fn); return true; } catch (e) { return false; }
+  }
+
+  var mediaBound = false;
+  function setupMediaSession() {
+    if (mediaBound) { return; }
+    if (!getMediaSession()) { return; }
+    mediaBound = true;
+    // ロック画面の ▶：画面の「▶ 再生」と同じ
+    bindMediaAction('play', function () { if (running) { playBgmIfPaused(); } else { startRun(); } });
+    // ロック画面の ⏸：画面の「■ 停止」と同じ
+    bindMediaAction('pause', function () { pauseRun(); });
+    bindMediaAction('stop', function () { pauseRun(); });
+    // ⏭：次のBGMへ
+    bindMediaAction('nexttrack', function () {
+      var i = nextBgm(false);
+      if (isVisible()) { toast('「' + BGM_TRACKS[i].name + '」に切り替えました'); }
+    });
+    // ⏮：今すぐ応援を1回
+    bindMediaAction('previoustrack', function () { cheerNow('media'); });
+    updateMediaMetadata(MEDIA_TITLE);
+    setMediaPlaybackState('none');
+  }
 
   // 軽快な3曲（各8小節ループ）。BPMが違うので、ループ長も曲ごとに変わる
   var BGM_TRACKS = [
@@ -699,11 +828,7 @@
     { file: 'bgm3.mp3', bpm: 150, name: '燃えるアドベンチャー' }
   ];
 
-  function bgmLoopSec(index) {
-    var t = BGM_TRACKS[index] || BGM_TRACKS[0];
-    return 32 * 60 / t.bpm;          // 8小節
-  }
-  var hasFetch = (typeof window.fetch === 'function');
+  // BGMは<audio>のloopでそのまま繰り返す（mp3のエンコーダ遅延はループの継ぎ目として許容）
   var isFileUrl = (function () {
     try { return window.location.protocol === 'file:'; } catch (e) { return false; }
   })();
@@ -726,13 +851,6 @@
         audio.sfxBus.gain.value = 0.9;
         audio.sfxBus.connect(audio.master);
 
-        audio.duckGain = audio.ctx.createGain();
-        audio.duckGain.gain.value = 1;
-        audio.duckGain.connect(audio.master);
-
-        audio.bgmGain = audio.ctx.createGain();
-        audio.bgmGain.gain.value = 0.0001;
-        audio.bgmGain.connect(audio.duckGain);
       } catch (e) {
         audio.ctx = null;
         return null;
@@ -761,143 +879,67 @@
     return ctx;
   }
 
-  function fetchArrayBuffer(url) {
-    return new Promise(function (resolve) {
-      if (isFileUrl || !hasFetch) { resolve(null); return; }
-      var settled = false;
-      function done(v) { if (!settled) { settled = true; resolve(v); } }
+  /* =========================================================
+     掛け声（<audio id="voicePlayer"> 1本を差し替えて鳴らす）
+     iOS はユーザー操作の中で一度鳴らしておくと、以後の差し替え再生も通る
+     ========================================================= */
+  var SILENT_WAV = 'data:audio/wav;base64,UklGRgQCAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YeABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA=';
+
+  function primeVoicePlayer() {
+    if (!voicePlayer || voiceState.primed) { return; }
+    voiceState.primed = true;
+    try {
+      voicePlayer.src = SILENT_WAV;
+      voicePlayer.volume = 0.001;
+      var p = voicePlayer.play();
+      if (p && typeof p.catch === 'function') { p.catch(function () {}); }
+    } catch (e) {}
+    setTimeout(function () {
       try {
-        window.fetch(url, { cache: 'force-cache' }).then(function (res) {
-          if (!res || !res.ok) { done(null); return; }
-          res.arrayBuffer().then(function (ab) { done(ab); }, function () { done(null); });
-        }, function () { done(null); });
-      } catch (e) {
-        done(null);
-      }
-      setTimeout(function () { done(null); }, 8000);
-    });
+        if (!voiceState.playing) { voicePlayer.pause(); }
+        voicePlayer.volume = 1;
+      } catch (e) {}
+    }, 90);
   }
 
-  function decodeArrayBuffer(ab) {
-    var ctx = audio.ctx;
-    if (!ctx || !ab) { return Promise.resolve(null); }
-    return new Promise(function (resolve) {
-      var settled = false;
-      function done(v) { if (!settled) { settled = true; resolve(v || null); } }
-      try {
-        var p = ctx.decodeAudioData(ab, function (buf) { done(buf); }, function () { done(null); });
-        if (p && typeof p.then === 'function') {
-          p.then(function (buf) { done(buf); }, function () { done(null); });
-        }
-      } catch (e) {
-        done(null);
-      }
-    });
-  }
-
-  function loadVoice(id) {
-    if (audio.bufs[id]) { return Promise.resolve(audio.bufs[id]); }
-    if (audio.failed[id]) { return Promise.resolve(null); }
-    if (audio.loading[id]) { return audio.loading[id]; }
-    var p = fetchArrayBuffer(AUDIO_DIR + id + '.mp3').then(function (ab) {
-      if (!ab) { return null; }
-      return decodeArrayBuffer(ab);
-    }).then(function (buf) {
-      if (buf) { audio.bufs[id] = buf; } else { audio.failed[id] = true; }
-      delete audio.loading[id];
-      return buf || null;
-    });
-    audio.loading[id] = p;
-    return p;
-  }
-
-  function preloadVoices() {
-    if (isFileUrl) { return; }
-    ensureCtx();
-    VOICES.forEach(function (v) { loadVoice(v.id); });
-  }
-
-  function stopSources() {
-    for (var i = 0; i < audio.sources.length; i++) {
-      try { audio.sources[i].stop(0); } catch (e) {}
-      try { audio.sources[i].disconnect(); } catch (e) {}
-    }
-    audio.sources = [];
-  }
-
-  function stopElements() {
-    for (var i = 0; i < audio.elements.length; i++) {
-      try { audio.elements[i].pause(); } catch (e) {}
-      try { audio.elements[i].src = ''; } catch (e) {}
-    }
-    audio.elements = [];
-  }
-
-  // デコードできない環境むけ：<audio> 要素で直接鳴らす（試行できたらtrue）
-  function playViaElement(id, onEnd) {
-    if (isFileUrl || typeof window.Audio !== 'function') { return false; }
-    var el;
-    try { el = new window.Audio(AUDIO_DIR + id + '.mp3'); } catch (e) { return false; }
+  // 収録ボイスを1本鳴らす（鳴らせたら true。実際に鳴ったかは onEnd(ok) で返す）
+  function playVoiceItem(id, onEnd) {
+    if (!voicePlayer || typeof voicePlayer.play !== 'function') { return false; }
+    var el = voicePlayer;
     var finished = false;
     var guard = null;
-    function finish(success) {
+
+    function finish(ok) {
       if (finished) { return; }
       finished = true;
-      if (guard) { clearTimeout(guard); }
-      var idx = audio.elements.indexOf(el);
-      if (idx !== -1) { audio.elements.splice(idx, 1); }
-      try { el.pause(); } catch (e) {}
-      if (onEnd) { onEnd(success); }
+      if (guard) { clearTimeout(guard); guard = null; }
+      try { el.onended = null; el.onerror = null; } catch (e) {}
+      voiceState.playing = false;
+      if (onEnd) { onEnd(ok); }
     }
-    try { el.playbackRate = speedFactor(); } catch (e) {}
-    el.onended = function () { finish(true); };
-    el.onerror = function () { finish(false); };
-    audio.elements.push(el);
-    guard = setTimeout(function () { finish(false); }, 2500);
-    duckBgm();
+
     try {
+      if (el.pause) { el.pause(); }
+      el.src = AUDIO_DIR + id + '.mp3';
+      try { el.playbackRate = speedFactor(); } catch (e) {}
+      try { el.preservesPitch = true; } catch (e) {}
+      el.onended = function () { finish(true); };
+      el.onerror = function () { finish(false); };
+      voiceState.playing = true;
+      voiceState.id = id;
+      voiceState.src = el.src;
+      duckBgm();
       var p = el.play();
-      if (p && typeof p.catch === 'function') { p.catch(function () { finish(false); }); }
+      if (p && typeof p.then === 'function') {
+        p.then(function () {}, function () { finish(false); });
+      }
     } catch (e) {
       finish(false);
-      return false;
+      return true;
     }
+    // 画面オフで 'ended' が来ない端末むけの保険（次の掛け声が止まらないように）
+    guard = setTimeout(function () { finish(true); }, 5000);
     return true;
-  }
-
-  // 収録ボイスを1本鳴らす（鳴らせたら長さ[秒]を返す）
-  function playBuffer(id, delay, onEnd) {
-    var ctx = audio.ctx;
-    var buf = id ? audio.bufs[id] : null;
-    if (!ctx || !buf) { return 0; }
-    var rate = speedFactor();
-    var src = ctx.createBufferSource();
-    src.buffer = buf;
-    try { src.playbackRate.value = rate; } catch (e) {}
-    src.connect(audio.voiceBus);
-
-    var duration = buf.duration / rate;
-    var finished = false;
-    var guard = null;
-    function finish() {
-      if (finished) { return; }
-      finished = true;
-      if (guard) { clearTimeout(guard); }
-      var idx = audio.sources.indexOf(src);
-      if (idx !== -1) { audio.sources.splice(idx, 1); }
-      try { src.disconnect(); } catch (e) {}
-      if (onEnd) { onEnd(); }
-    }
-    src.onended = finish;
-    guard = setTimeout(finish, (duration + 0.8) * 1000);
-    audio.sources.push(src);
-    try {
-      src.start(ctx.currentTime + (delay || 0));
-    } catch (e) {
-      finish();
-      return 0;
-    }
-    return duration;
   }
 
   /* =========================================================
@@ -968,60 +1010,36 @@
   /* =========================================================
      セリフ再生（収録ボイス優先／無ければ読み上げ）
      ========================================================= */
-  var currentSeq = 0;
   var GAP = 140;    // セリフ間の無音[ms]
 
   function playLine(items) {
     if (!items || !items.length) { return; }
     if (!settings.voice) { return; }
-    var token = ++currentSeq;
+    var token = ++voiceState.token;
     duckBgm();
 
     function next(i) {
-      if (token !== currentSeq) { return; }
+      if (token !== voiceState.token) { return; }
       if (i >= items.length) { releaseDuckSoon(); return; }
       var it = items[i];
-      var started = false;
+      updateMediaMetadata(it.text);      // ロック画面のタイトルを今のセリフに
 
       function useTTS() {
         speakTTS(it.text, function () {
+          if (token !== voiceState.token) { return; }
           setTimeout(function () { next(i + 1); }, GAP);
         });
       }
 
-      function playBufferOrElement() {
-        // デコード済みの音源を優先し、ダメなら <audio> で鳴らす
-        if (playViaElement(it.id, function (ok) {
-          if (ok) { setTimeout(function () { next(i + 1); }, GAP); }
-          else { useTTS(); }
-        })) { return; }
-        useTTS();
-      }
-
       if (!it.id) { useTTS(); return; }
-      if (audio.bufs[it.id]) {
-        playBuffer(it.id, 0, function () { setTimeout(function () { next(i + 1); }, GAP); });
-        return;
-      }
-      if (audio.failed[it.id]) { playBufferOrElement(); return; }
-
-      // まだ読み込み中：少しだけ待って、ダメなら <audio>→読み上げの順で応援する
-      var deadline = setTimeout(function () {
-        if (!started) { started = true; playBufferOrElement(); }
-      }, 650);
-      loadVoice(it.id).then(function (buf) {
-        if (started) { return; }
-        started = true;
-        clearTimeout(deadline);
-        if (buf) {
-          playBuffer(it.id, 0, function () { setTimeout(function () { next(i + 1); }, GAP); });
-        } else {
-          playBufferOrElement();
-        }
+      var started = playVoiceItem(it.id, function (ok) {
+        if (token !== voiceState.token) { return; }
+        if (ok) { setTimeout(function () { next(i + 1); }, GAP); }
+        else { useTTS(); }
       });
+      if (!started) { useTTS(); }
     }
 
-    // 最初の1本が未読み込みでも、待ちすぎずに鳴らす
     next(0);
   }
 
@@ -1030,6 +1048,10 @@
      ========================================================= */
   function sfxReady() {
     if (!settings.sfx) { return null; }
+    // 画面オフ（バックグラウンド）では Web Audio を使わない：
+    // <audio> の掛け声・BGMがOSに止められないようにするため
+    if (!isVisible()) { return null; }
+    if (!audio.ctx && !(window.AudioContext || window.webkitAudioContext)) { return null; }
     return unlockAudio();
   }
 
@@ -1218,164 +1240,117 @@
   }
 
   /* =========================================================
-     BGM（audio/bgm.mp3・bgm2.mp3・bgm3.mp3 をループ再生し、
-          一定時間ごとにクロスフェードで次の曲へ）
+     BGM（<audio id="bgmPlayer"> で bgm.mp3 / bgm2.mp3 / bgm3.mp3 をループ）
+     <audio> なので画面ロック・画面オフでも鳴り続け、ロック画面からも操作できる
      ========================================================= */
-  function bgmTargetGain() {
-    var v = Math.max(0, Math.min(100, Number(settings.bgmVolume)));
-    if (isNaN(v)) { v = DEFAULTS.bgmVolume; }
-    return Math.max(0.0001, (v / 100) * 0.75);
-  }
-
-  function rampParam(param, to, sec) {
-    var ctx = audio.ctx;
-    if (!ctx || !param) { return; }
-    var t = ctx.currentTime;
-    try {
-      param.cancelScheduledValues(t);
-      param.setValueAtTime(Math.max(0.0001, param.value), t);
-      param.linearRampToValueAtTime(Math.max(0.0001, to), t + (sec || 0.3));
-    } catch (e) {}
-  }
-
-  function rampBgm(to, sec) {
-    if (!audio.bgmGain) { return; }
-    rampParam(audio.bgmGain.gain, to, sec || 0.3);
-  }
-
-  // mp3のエンコーダ遅延ぶんを詰めて、ちょうどの長さのループにする
-  function trimLoopBuffer(buf, loopSec) {
-    try {
-      var sr = buf.sampleRate;
-      var data = buf.getChannelData(0);
-      var limit = Math.min(data.length, Math.floor(0.2 * sr));
-      var start = 0;
-      for (var i = 0; i < limit; i++) {
-        if (Math.abs(data[i]) > 0.02) { start = Math.max(0, i - 3); break; }
-      }
-      var len = Math.round(loopSec * sr);
-      if (start + len > buf.length) { len = buf.length - start; }
-      if (len <= 0) { return buf; }
-      var out = audio.ctx.createBuffer(buf.numberOfChannels, len, sr);
-      for (var c = 0; c < buf.numberOfChannels; c++) {
-        out.getChannelData(c).set(buf.getChannelData(c).subarray(start, start + len));
-      }
-      return out;
-    } catch (e) {
-      return buf;
-    }
-  }
-
   function normalizeTrackIndex(index) {
     var n = BGM_TRACKS.length;
     return ((Number(index) % n) + n) % n;
   }
 
-  function loadBgm(index) {
-    var i = normalizeTrackIndex(index);
-    if (audio.bgmBufs[i]) { return Promise.resolve(audio.bgmBufs[i]); }
-    if (audio.bgmLoading[i]) { return audio.bgmLoading[i]; }
-    var p = fetchArrayBuffer(AUDIO_DIR + BGM_TRACKS[i].file).then(function (ab) {
-      if (!ab) { return null; }
-      return decodeArrayBuffer(ab);
-    }).then(function (buf) {
-      delete audio.bgmLoading[i];
-      if (!buf) { return null; }
-      audio.bgmBufs[i] = trimLoopBuffer(buf, bgmLoopSec(i));
-      return audio.bgmBufs[i];
-    });
-    audio.bgmLoading[i] = p;
-    return p;
+  function bgmVolumeTarget() {
+    var v = Math.max(0, Math.min(100, Number(settings.bgmVolume)));
+    if (isNaN(v)) { v = DEFAULTS.bgmVolume; }
+    return Math.max(0, Math.min(1, (v / 100) * 0.9));
   }
 
-  function stopBgmSource() {
-    if (audio.bgmSrc) {
-      try { audio.bgmSrc.stop(0); } catch (e) {}
-      try { audio.bgmSrc.disconnect(); } catch (e) {}
-      audio.bgmSrc = null;
+  function applyBgmVolume() {
+    if (!bgmPlayer) { return; }
+    var mult = (audio.bgmMode === 'silent' || !settings.bgm) ? 0 : bgmDuckLevel;
+    try { bgmPlayer.volume = Math.max(0, Math.min(1, bgmVolumeTarget() * mult)); } catch (e) {}
+  }
+
+  // 声の間だけBGMを下げる（<audio>のvolumeなので画面ロック中も効く）
+  function duckBgm() {
+    if (duckReleaseTimer) { clearTimeout(duckReleaseTimer); duckReleaseTimer = null; }
+    bgmDuckLevel = 0.28;
+    voiceState.lastSpokeAt = nowMs();
+    applyBgmVolume();
+  }
+
+  function releaseDuck() {
+    bgmDuckLevel = 1;
+    applyBgmVolume();
+  }
+
+  function releaseDuckSoon() {
+    if (duckReleaseTimer) { clearTimeout(duckReleaseTimer); }
+    duckReleaseTimer = setTimeout(function () {
+      duckReleaseTimer = null;
+      releaseDuck();
+    }, 160);
+  }
+
+  function bgmSrcFor(index) {
+    var t = BGM_TRACKS[normalizeTrackIndex(index)] || BGM_TRACKS[0];
+    return AUDIO_DIR + t.file;
+  }
+
+  // 曲を鳴らす（silent=true はBGMオフ時の無音キープアライブ）
+  function playBgmTrack(index, silent) {
+    if (!bgmPlayer || typeof bgmPlayer.play !== 'function') { return false; }
+    var i = normalizeTrackIndex(index);
+    var src = bgmSrcFor(i);
+    audio.bgmTrack = i;
+    audio.bgmMode = silent ? 'silent' : 'file';
+    try {
+      if (audio.bgmSrc !== src) {
+        audio.bgmSrc = src;
+        bgmPlayer.src = src;
+      }
+      bgmPlayer.loop = true;
+      try { bgmPlayer.playbackRate = 1; } catch (e) {}
+      applyBgmVolume();
+      var p = bgmPlayer.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () { bgmState.playing = true; }, function () { bgmState.playing = false; });
+      } else {
+        bgmState.playing = true;
+      }
+    } catch (e) {
+      bgmState.playing = false;
+      return false;
     }
-    if (audio.bgmSrcGain) {
-      try { audio.bgmSrcGain.disconnect(); } catch (e) {}
-      audio.bgmSrcGain = null;
-    }
+    bgmState.startedAt = nowMs();
+    bgmState.rotateAt = (Number(settings.bgmRotate) > 0)
+      ? bgmState.startedAt + Number(settings.bgmRotate) * 1000 : 0;
+    updateBgmLabel();
+    updateMediaMetadata(null, BGM_TRACKS[i].name);
+    return true;
+  }
+
+  function startBgm() {
+    audio.bgmWanted = true;
+    // BGMオフでも、画面オフでページが止まらないよう無音で回しておく
+    playBgmTrack(audio.bgmTrack, !settings.bgm);
+    if (settings.bgm) { scheduleBgmRotate(); }
   }
 
   function stopBgm() {
     audio.bgmWanted = false;
     clearBgmRotate();
-    stopBgmSource();
-    if (audio.bgmMode === 'proc') { stopProceduralBgm(); }
+    if (bgmPlayer) { try { bgmPlayer.pause(); } catch (e) {} }
+    bgmState.playing = false;
+    bgmState.rotateAt = 0;
     audio.bgmMode = 'none';
-    rampBgm(0.0001, 0.2);
   }
 
-  function startBgm() {
-    if (!settings.bgm) { return; }
-    var ctx = ensureCtx();
-    if (!ctx) { return; }
-    if (ctx.state === 'suspended' && ctx.resume) {
-      try { ctx.resume(); } catch (e) {}
+  // ロック画面の ▶ で「一時停止していただけ」のときに、曲を頭から鳴らし直す
+  function playBgmIfPaused() {
+    if (running && bgmPlayer && bgmPlayer.paused) {
+      playBgmTrack(audio.bgmTrack, !settings.bgm);
+      if (settings.bgm) { scheduleBgmRotate(); }
     }
-    if (audio.bgmMode === 'file' || audio.bgmMode === 'proc') { return; }
-    audio.bgmWanted = true;
-    var index = normalizeTrackIndex(audio.bgmTrack);
-    if (audio.bgmBufs[index]) {
-      playBgmBuffer(index, 0.9);
-      return;
-    }
-    loadBgm(index).then(function (buf) {
-      if (!audio.bgmWanted) { return; }
-      if (buf) {
-        playBgmBuffer(index, 0.9);
-      } else {
-        startProceduralBgm();
-      }
-    });
-  }
-
-  // 曲を鳴らす（前の曲があればクロスフェードで消す）
-  function playBgmBuffer(index, fadeSec) {
-    var i = normalizeTrackIndex(index);
-    var buf = audio.bgmBufs[i];
-    var ctx = audio.ctx;
-    if (!buf || !ctx) { return false; }
-    var fade = (typeof fadeSec === 'number') ? fadeSec : 0.9;
-
-    if (audio.bgmSrc) {
-      var oldSrc = audio.bgmSrc;
-      var oldGain = audio.bgmSrcGain;
-      audio.bgmSrc = null;
-      audio.bgmSrcGain = null;
-      rampParam(oldGain && oldGain.gain, 0.0001, fade);
-      setTimeout(function () {
-        try { oldSrc.stop(0); } catch (e) {}
-        try { oldSrc.disconnect(); } catch (e) {}
-        try { if (oldGain) { oldGain.disconnect(); } } catch (e) {}
-      }, Math.round(fade * 1000) + 80);
-    }
-
-    var gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    gain.connect(audio.bgmGain);
-
-    var src = ctx.createBufferSource();
-    src.buffer = buf;
-    src.loop = true;
-    src.connect(gain);
-    try { src.start(0); } catch (e) { return false; }
-
-    audio.bgmSrc = src;
-    audio.bgmSrcGain = gain;
-    audio.bgmMode = 'file';
-    audio.bgmTrack = i;
-    rampParam(gain.gain, 1, fade);
-    rampBgm(bgmTargetGain(), Math.max(0.25, fade));
-    updateBgmLabel();
-    return true;
+    setMediaPlaybackState('playing');
   }
 
   /* ---------- 曲の自動切り替え ---------- */
-  var bgmRotateTimer = null;
+  // 設定の変更（2分→3分→固定など）を、いまの再生時刻から測り直す
+  function syncBgmRotate() {
+    if (!bgmState.startedAt) { bgmState.rotateAt = 0; return; }
+    var sec = Number(settings.bgmRotate);
+    bgmState.rotateAt = (sec > 0) ? nowMs() + sec * 1000 : 0;
+  }
 
   function clearBgmRotate() {
     if (bgmRotateTimer) { clearTimeout(bgmRotateTimer); bgmRotateTimer = null; }
@@ -1396,12 +1371,10 @@
     var index = (audio.bgmTrack + 1) % BGM_TRACKS.length;
     audio.bgmTrack = index;
     updateBgmLabel();
-    if (settings.bgm && running && audio.bgmMode !== 'proc') {
-      if (!playBgmBuffer(index, 1.1)) {
-        loadBgm(index).then(function (buf) {
-          if (buf && settings.bgm && running) { playBgmBuffer(index, 1.1); }
-        });
-      }
+    if (running) {
+      playBgmTrack(index, !settings.bgm);
+    } else {
+      updateMediaMetadata(null, BGM_TRACKS[index].name);
     }
     scheduleBgmRotate();          // 自動でも手動でもここから時間を測り直す
     return index;
@@ -1415,208 +1388,28 @@
     bgmNowEl.classList.toggle('off', !settings.bgm);
   }
 
-  function applyBgmVolume() {
-    if (audio.bgmMode === 'file' || audio.bgmMode === 'proc') {
-      rampBgm(bgmTargetGain(), 0.12);
+  /* 画面オフ中は setInterval が間引かれるので、
+     BGMの timeupdate（再生中は裏でも約4回/秒届く）でも応援と曲切替を進める */
+  function onBgmTimeUpdate() {
+    if (!running) { return; }
+    var now = nowMs();
+    // 声が終わったのにBGMが下がったまま（裏でタイマーが間引かれた等）を戻す
+    if (bgmDuckLevel !== 1 && !voiceState.playing && (now - voiceState.lastSpokeAt) > 1500) { releaseDuck(); }
+    if (bgmState.rotateAt && now >= bgmState.rotateAt) { nextBgm(true); }
+    if (now >= nextAt) {
+      nextAt = now + intervalMs();
+      lastTickSecond = -1;
+      fireCheer();
     }
-  }
-
-  // 声の間だけBGMを下げる
-  var duckReleaseTimer = null;
-  function duckBgm() {
-    var ctx = audio.ctx;
-    if (!ctx || !audio.duckGain) { return; }
-    if (duckReleaseTimer) { clearTimeout(duckReleaseTimer); duckReleaseTimer = null; }
-    var t = ctx.currentTime;
-    try {
-      audio.duckGain.gain.cancelScheduledValues(t);
-      audio.duckGain.gain.setValueAtTime(Math.max(0.0001, audio.duckGain.gain.value), t);
-      audio.duckGain.gain.linearRampToValueAtTime(0.28, t + 0.12);
-    } catch (e) {}
-  }
-
-  function releaseDuck() {
-    var ctx = audio.ctx;
-    if (!ctx || !audio.duckGain) { return; }
-    var t = ctx.currentTime;
-    try {
-      audio.duckGain.gain.cancelScheduledValues(t);
-      audio.duckGain.gain.setValueAtTime(Math.max(0.0001, audio.duckGain.gain.value), t);
-      audio.duckGain.gain.linearRampToValueAtTime(1, t + 0.45);
-    } catch (e) {}
-  }
-
-  function releaseDuckSoon() {
-    if (duckReleaseTimer) { clearTimeout(duckReleaseTimer); }
-    duckReleaseTimer = setTimeout(function () {
-      duckReleaseTimer = null;
-      releaseDuck();
-    }, 160);
-  }
-
-  /* ---------- BGM 予備（音声ファイルが読めないとき用の簡易シンセ） ---------- */
-  var proc = { on: false, step: 0, nextTime: 0, timer: null, noise: null };
-  var PROC_BPM = 134;
-  var PROC_STEP_SEC = 60 / PROC_BPM / 4;
-  var PROC_STEPS = 8 * 16;
-  var PROC_CHORDS = [
-    { bass: 48, tones: [60, 64, 67] },
-    { bass: 55, tones: [59, 62, 67] },
-    { bass: 57, tones: [60, 64, 69] },
-    { bass: 52, tones: [59, 64, 67] },
-    { bass: 53, tones: [60, 65, 69] },
-    { bass: 48, tones: [60, 64, 67] },
-    { bass: 53, tones: [60, 65, 69] },
-    { bass: 55, tones: [59, 62, 67] }
-  ];
-  var PROC_MELODY = [
-    [76, 0, 79, 0, 84, 0, 79, 0, 81, 0, 79, 0, 76, 0, 74, 0],
-    [74, 0, 79, 0, 83, 0, 79, 0, 86, 0, 83, 0, 79, 0, 74, 0],
-    [76, 0, 81, 0, 84, 0, 81, 0, 88, 0, 84, 0, 81, 0, 79, 0],
-    [71, 0, 76, 0, 79, 0, 76, 0, 83, 0, 79, 0, 76, 74, 71, 0],
-    [77, 0, 81, 0, 84, 0, 81, 0, 84, 81, 79, 0, 81, 0, 84, 0],
-    [84, 0, 81, 0, 79, 0, 76, 0, 79, 0, 81, 0, 84, 0, 86, 0],
-    [77, 0, 81, 0, 84, 0, 86, 0, 84, 0, 81, 0, 77, 0, 81, 0],
-    [79, 0, 83, 0, 86, 0, 83, 0, 79, 0, 83, 0, 86, 88, 86, 83]
-  ];
-
-  function procHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
-
-  function procNoiseBuf() {
-    if (proc.noise) { return proc.noise; }
-    var len = Math.floor(audio.ctx.sampleRate * 0.6);
-    proc.noise = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
-    var d = proc.noise.getChannelData(0);
-    for (var i = 0; i < len; i++) { d[i] = Math.random() * 2 - 1; }
-    return proc.noise;
-  }
-
-  function procTone(freq, t, dur, vol, type, cutoff) {
-    var ctx = audio.ctx;
-    if (!ctx) { return; }
-    var o = ctx.createOscillator();
-    var g = ctx.createGain();
-    var f = ctx.createBiquadFilter();
-    o.type = type || 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    f.type = 'lowpass';
-    f.frequency.setValueAtTime(cutoff || 4000, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.008);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(f); f.connect(g); g.connect(audio.bgmGain);
-    o.start(t); o.stop(t + dur + 0.03);
-    o.onended = function () { try { o.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
-  }
-
-  function procNoiseAt(t, dur, vol, type, freq, q) {
-    var ctx = audio.ctx;
-    if (!ctx) { return; }
-    var s = ctx.createBufferSource();
-    s.buffer = procNoiseBuf();
-    var f = ctx.createBiquadFilter();
-    f.type = type || 'highpass';
-    f.frequency.setValueAtTime(freq || 7000, t);
-    if (q) { f.Q.value = q; }
-    var g = ctx.createGain();
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    s.connect(f); f.connect(g); g.connect(audio.bgmGain);
-    s.start(t); s.stop(t + dur + 0.02);
-    s.onended = function () { try { s.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
-  }
-
-  function procKick(t, vol) {
-    var ctx = audio.ctx;
-    if (!ctx) { return; }
-    var o = ctx.createOscillator();
-    var g = ctx.createGain();
-    o.type = 'sine';
-    o.frequency.setValueAtTime(150, t);
-    o.frequency.exponentialRampToValueAtTime(46, t + 0.12);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.005);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-    o.connect(g); g.connect(audio.bgmGain);
-    o.start(t); o.stop(t + 0.24);
-    o.onended = function () { try { o.disconnect(); g.disconnect(); } catch (e) {} };
-  }
-
-  function procStep(step, t) {
-    var bar = Math.floor(step / 16) % 8;
-    var s = step % 16;
-    var ch = PROC_CHORDS[bar];
-    var last = (bar === 7);
-
-    if (s === 0) {
-      for (var i = 0; i < 3; i++) { procTone(procHz(ch.tones[i]), t, PROC_STEP_SEC * 15, 0.020, 'sine', 1600); }
-    }
-    if (s % 4 === 0) { procKick(t, 0.20); }
-    if (s === 4 || s === 12) { procNoiseAt(t, 0.11, 0.07, 'bandpass', 1800, 1.2); }
-    if (s % 2 === 0) { procNoiseAt(t, 0.035, (s % 4 === 2) ? 0.045 : 0.028, 'highpass', 8000, 0.9); }
-    else { procNoiseAt(t, 0.03, 0.012, 'bandpass', 6000, 1.0); }
-
-    if (s % 2 === 0) {
-      var octUp = (s === 6 || s === 14);
-      var bassMidi = ch.bass + (octUp ? 12 : 0);
-      procTone(procHz(bassMidi), t, PROC_STEP_SEC * 1.5, 0.15, 'triangle', 700);
-      procTone(procHz(bassMidi - 12), t, PROC_STEP_SEC * 1.4, 0.08, 'sine', 400);
-    }
-    if (s === 4 || s === 12) {
-      for (var c = 0; c < 3; c++) {
-        procTone(procHz(ch.tones[c] + 12), t, PROC_STEP_SEC * 1.3, 0.030, 'sawtooth', 2600);
-      }
-    }
-    if (last && s >= 12) { procNoiseAt(t, 0.08, 0.05 + (s - 12) * 0.012, 'bandpass', 1900, 1.1); }
-
-    var m = PROC_MELODY[bar][s];
-    if (m) {
-      var f = procHz(m);
-      procTone(f, t, 0.30, 0.085, 'triangle', 5200);
-      procTone(f * 2, t, 0.14, 0.028, 'sine', 8000);
-      procTone(f * 4.02, t, 0.07, 0.012, 'sine', 9000);
-    }
-  }
-
-  function procScheduler() {
-    if (!proc.on || !audio.ctx) { return; }
-    if (proc.nextTime < audio.ctx.currentTime - 0.15) {
-      proc.nextTime = audio.ctx.currentTime + 0.05;
-      proc.step = 0;
-    }
-    var horizon = audio.ctx.currentTime + 0.25;
-    var guard = 0;
-    while (proc.nextTime < horizon && guard < 48) {
-      procStep(proc.step, proc.nextTime);
-      proc.nextTime += PROC_STEP_SEC;
-      proc.step = (proc.step + 1) % PROC_STEPS;
-      guard++;
-    }
-  }
-
-  function startProceduralBgm() {
-    if (!settings.bgm || !ensureCtx()) { return; }
-    if (proc.on) { return; }
-    rampBgm(bgmTargetGain(), 0.6);
-    proc.on = true;
-    proc.step = 0;
-    proc.nextTime = audio.ctx.currentTime + 0.08;
-    audio.bgmMode = 'proc';
-    procScheduler();
-    if (proc.timer) { clearInterval(proc.timer); }
-    proc.timer = setInterval(procScheduler, 25);
-  }
-
-  function stopProceduralBgm() {
-    proc.on = false;
-    if (proc.timer) { clearInterval(proc.timer); proc.timer = null; }
   }
 
   /* =========================================================
      display
      ========================================================= */
   var popTimer = null;
+  var lastCheerText = '';
   function showCheer(text) {
+    lastCheerText = text;
     cheerText.textContent = text;
     cheerText.classList.toggle('big', text.length <= 12);
     cheerCard.classList.remove('pop');
@@ -1688,12 +1481,32 @@
     var items = composeCheer();
     showCheer(joinText(items));
     seCue();
+    if (!isVisible()) {
+      // 画面オフ中はタイマーが間引かれるので、待たずにそのまま鳴らす
+      playLine(items);
+      return;
+    }
     // 5秒間隔は合図音と声の間を短くして、テンポよく重ならないようにする
     setTimeout(function () { playLine(items); }, settings.interval <= 5 ? 170 : 230);
   }
 
+  // 「今すぐ応援！」（画面のボタン・ロック画面の ⏮ から呼ぶ）
+  function cheerNow(from) {
+    unlockAudio();
+    primeVoicePlayer();
+    var items = running ? composeCheer() : [pickFrom(POOL.start)];
+    showCheer(joinText(items));
+    seCue();
+    if (isVisible()) {
+      setTimeout(function () { playLine(items); }, 230);
+    } else {
+      playLine(items);
+    }
+    if (from === 'media') { setMediaPlaybackState(running ? 'playing' : 'paused'); }
+  }
+
   function tick() {
-    var now = performance.now();
+    var now = nowMs();
 
     if (running) {
       updateElapsed(baseElapsed + (now - runStart));
@@ -1752,36 +1565,40 @@
   }
 
   function startRun() {
-    // ユーザー操作の中で AudioContext を起こす = iOSの自動再生制限対策
+    // ユーザー操作の中で AudioContext と <audio> を起こす = iOSの自動再生制限対策
     unlockAudio();
-    preloadVoices();
+    primeVoicePlayer();
     startBgm();
     running = true;
-    runStart = performance.now();
+    runStart = nowMs();
     nextAt = runStart + intervalMs();
     lastTickSecond = -1;
-    scheduleBgmRotate();
     updateBgmLabel();
+    setMediaPlaybackState('playing');
+    setPlayState(true);
+    startTickLoop();
 
     seStart();
 
     var items = [pickFrom(POOL.start)];
     showCheer(joinText(items));
-    setTimeout(function () { playLine(items); }, 320);
-
-    setPlayState(true);
-    startTickLoop();
+    updateMediaMetadata(joinText(items));
+    if (isVisible()) {
+      setTimeout(function () { playLine(items); }, 320);
+    } else {
+      playLine(items);
+    }
   }
 
   function pauseRun() {
     if (!running) { return; }
-    baseElapsed += performance.now() - runStart;
+    baseElapsed += nowMs() - runStart;
     running = false;
     stopTickLoop();
     stopBgm();
-    currentSeq++;
-    stopSources();
-    stopElements();
+    voiceState.token++;
+    releaseDuck();
+    if (voicePlayer) { try { voicePlayer.pause(); } catch (e) {} }
     stopSpeech();
     setPlayState(false);
     updateBgmLabel();
@@ -1789,6 +1606,8 @@
     remainText.textContent = '-- 秒';
     gaugeFill.style.width = '0%';
     gaugeFill.classList.remove('hot');
+    setMediaPlaybackState('paused');
+    updateMediaMetadata(MEDIA_TITLE);
   }
 
   function toggleRun() {
@@ -1834,7 +1653,7 @@
 
   function onDone() {
     unlockAudio();
-    preloadVoices();
+    primeVoicePlayer();
     var items = [pickFrom(POOL.done)];
     showCheer(joinText(items));
     seFanfare();
@@ -1972,22 +1791,14 @@
   startBtn.addEventListener('click', toggleRun);
   doneBtn.addEventListener('click', onDone);
 
-  nowBtn.addEventListener('click', function () {
-    unlockAudio();
-    preloadVoices();
-    var items = running ? composeCheer() : [pickFrom(POOL.start)];
-    showCheer(joinText(items));
-    seCue();
-    setTimeout(function () { playLine(items); }, 230);
-  });
+  nowBtn.addEventListener('click', function () { cheerNow('button'); });
 
   voiceToggle.addEventListener('change', function () {
     settings.voice = voiceToggle.checked;
     saveSettings();
     if (!settings.voice) {
-      currentSeq++;
-      stopSources();
-      stopElements();
+      voiceState.token++;
+      if (voicePlayer) { try { voicePlayer.pause(); } catch (e) {} }
       stopSpeech();
     }
   });
@@ -2006,11 +1817,16 @@
     saveSettings();
     updateBgmLabel();
     if (!settings.bgm) {
-      stopBgm();
+      if (running) {
+        // 画面オフでも応援が続くよう、無音でBGMプレイヤーだけ回しておく
+        playBgmTrack(audio.bgmTrack, true);
+        clearBgmRotate();
+      } else {
+        stopBgm();
+      }
       toast('BGMをオフにしました');
     } else if (running) {
       startBgm();
-      scheduleBgmRotate();
       toast('BGMをオンにしました');
     } else {
       toast('BGMは「応援スタート！」で流れます');
@@ -2034,6 +1850,7 @@
     settings.bgmRotate = (ROTATE_LIST.indexOf(v) === -1) ? DEFAULTS.bgmRotate : v;
     bgmRotateSel.value = String(settings.bgmRotate);
     saveSettings();
+    syncBgmRotate();
     scheduleBgmRotate();
     toast(settings.bgmRotate > 0
       ? 'BGMを' + (settings.bgmRotate / 60) + '分ごとに切り替えます'
@@ -2062,7 +1879,7 @@
 
   testVoiceBtn.addEventListener('click', function () {
     unlockAudio();
-    preloadVoices();
+    primeVoicePlayer();
     var items = [pickFrom(POOL.cheer)];
     showCheer(joinText(items));
     seCue();
@@ -2087,20 +1904,22 @@
   });
 
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') {
+    if (isVisible()) {
       if (running) { tick(); }
       if (audio.ctx && audio.ctx.state === 'suspended' && audio.ctx.resume) {
         try { audio.ctx.resume(); } catch (e) {}
       }
+      // BGMは<audio>なので、戻ってきたら念のため鳴っているか確かめる
+      if (running && bgmPlayer && bgmPlayer.paused && audio.bgmMode !== 'none') {
+        try {
+          var p = bgmPlayer.play();
+          if (p && typeof p.catch === 'function') { p.catch(function () {}); }
+        } catch (e) {}
+      }
+    } else {
+      // 画面オフ中は Web Audio を休ませる（<audio> の再生はそのまま続く）
+      try { if (audio.ctx && audio.ctx.suspend) { audio.ctx.suspend(); } } catch (e) {}
     }
-  });
-
-  window.addEventListener('pagehide', function () {
-    stopBgm();
-    currentSeq++;
-    stopSources();
-    stopElements();
-    stopSpeech();
   });
 
 
@@ -2198,6 +2017,14 @@
     remainText.textContent = '-- 秒';
     gaugeFill.style.width = '0%';
     setPlayState(false);
+
+    // ロック画面プレイヤー（Media Session）と、裏でも応援を進める timeupdate
+    setupMediaSession();
+    applyBgmVolume();
+    if (bgmPlayer && bgmPlayer.addEventListener) {
+      bgmPlayer.addEventListener('timeupdate', onBgmTimeUpdate);
+      bgmPlayer.addEventListener('ended', onBgmTimeUpdate);
+    }
     initPwa();
 
     if (supportedSpeech()) {

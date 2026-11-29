@@ -5,7 +5,7 @@
 */
 'use strict';
 
-var CACHE_VERSION = 'cheer-app-v1-2026-11-29';
+var CACHE_VERSION = 'cheer-app-v5-2026-11-29';
 var PRECACHE = [
   './',
   './index.html',
