@@ -210,20 +210,34 @@
   }
   .btn-done small{ font-size:10.5px; font-weight:800; opacity:.92; letter-spacing:.08em; }
 
-  /* ---------- ラジオ体操（YouTube）ボタン ---------- */
+  /* ---------- ラジオ体操（YouTube）・おふとん体操ボタン ---------- */
+  .starter-row{ display:flex; gap:8px; margin:0 0 10px; }
   .btn-radio{
     display:flex; align-items:center; justify-content:center; gap:6px;
-    width:100%; padding:12px 12px; margin:0 0 10px;
+    flex:1 1 0; min-width:0; padding:7px 4px 8px; margin:0; gap:1px;
     border-radius:16px; text-decoration:none;
     background:rgba(255,255,255,.94); color:var(--ink);
-    font-size:clamp(13.5px, 3.9vw, 15.5px); font-weight:900; letter-spacing:.02em;
-    border:1.5px solid #ffd3c6;
+    font-family:inherit; cursor:pointer;
+    font-size:clamp(12.5px, 3.5vw, 14px); font-weight:900; letter-spacing:.01em;
+    border:1.5px solid #ffd3c6; line-height:1.25;
     box-shadow:0 2px 0 rgba(196,120,0,.16), 0 6px 14px rgba(150,80,0,.08);
     transition:transform .08s, box-shadow .08s;
     -webkit-user-select:none; user-select:none; touch-action:manipulation;
+    flex-direction:column; text-align:center;
   }
   .btn-radio:active{ transform:translateY(3px); box-shadow:0 1px 0 rgba(196,120,0,.16); }
-  .btn-radio .radio-emoji{ font-size:1.15em; line-height:1; }
+  .btn-radio .radio-top{ display:flex; align-items:center; justify-content:center; gap:4px; white-space:nowrap; }
+  .btn-radio .radio-emoji{ font-size:1.1em; line-height:1; }
+  .btn-radio .radio-sub{ display:block; font-size:10px; font-weight:800; color:var(--ink-soft); letter-spacing:.02em; }
+  .btn-radio.futon{
+    background:linear-gradient(180deg, #f0f8ff, #dceeff);
+    border-color:#bfe0ff; color:#12456e;
+  }
+  .btn-radio.futon .radio-sub{ color:#3f6f96; }
+  .btn-radio.futon.playing{
+    background:linear-gradient(180deg, #d3ecff, #aeddff); border-color:#7cc0f5; color:#0d3552;
+  }
+  .btn-radio.futon.playing .radio-sub{ color:#1f5b83; font-variant-numeric:tabular-nums; }
 
   /* ---------- settings ---------- */
   .settings{
@@ -396,9 +410,14 @@
     <button type="button" class="btn btn-done" id="doneBtn"><span>できた！</span><small>1つ完了</small></button>
   </div>
 
-  <a class="btn-radio" id="radioBtn" href="https://www.youtube.com/watch?v=SGPBSqxKGAc" target="_blank" rel="noopener noreferrer">
-    <span class="radio-emoji" aria-hidden="true">📻</span>ラジオ体操第一（YouTube公式）
-  </a>
+  <div class="starter-row">
+    <a class="btn-radio" id="radioBtn" href="https://www.youtube.com/watch?v=SGPBSqxKGAc" target="_blank" rel="noopener noreferrer">
+      <span class="radio-top"><span class="radio-emoji" aria-hidden="true">📻</span>ラジオ体操第一</span><span class="radio-sub">YouTube公式</span>
+    </a>
+    <button type="button" class="btn-radio futon" id="futonBtn" aria-pressed="false" aria-label="おふとん体操（3分）を再生">
+      <span class="radio-top"><span class="radio-emoji" aria-hidden="true" id="futonIcon">🛏️</span><span id="futonLabel">おふとん体操</span></span><span class="radio-sub" id="futonSub">3分・音声</span>
+    </button>
+  </div>
 
   <details class="settings" id="settings">
     <summary>⚙️ 設定・詳細を開く</summary>
@@ -503,7 +522,7 @@
   </details>
 
   <p class="foot">
-    音声とBGM（3曲）は同梱ファイル（audio/）を端末に保存して再生します<br>
+    音声とBGM（3曲）、おふとん体操は同梱ファイル（audio/）を端末に保存して再生します<br>
     ※画面をロックしても、ロック画面のプレイヤー（▶ / ⏸ / ⏭）から操作できます<br>
     ※一度開いて「オフライン準備OK」になれば、圏外でも再生できます<br>
     ※iPhoneではマナーモード中だと音声が出ないことがあります
@@ -513,6 +532,7 @@
 <!-- ロック画面・画面オフでも鳴り続けるためのプレイヤー（BGM＝土台／掛け声＝1本を使い回す） -->
 <audio id="bgmPlayer" class="bgm-player" preload="auto" loop playsinline aria-hidden="true"></audio>
 <audio id="voicePlayer" class="voice-player" preload="auto" playsinline aria-hidden="true"></audio>
+<audio id="futonPlayer" class="voice-player" preload="auto" src="./audio/futon_stretch.mp3" playsinline aria-hidden="true"></audio>
 <script>
 (function () {
   'use strict';
@@ -554,6 +574,11 @@
   var offlineText  = $('offlineText');
   var bgmPlayer    = $('bgmPlayer');
   var voicePlayer  = $('voicePlayer');
+  var futonPlayer  = $('futonPlayer');
+  var futonBtn     = $('futonBtn');
+  var futonIcon    = $('futonIcon');
+  var futonLabel   = $('futonLabel');
+  var futonSub     = $('futonSub');
 
   /* =========================================================
      storage
@@ -789,13 +814,13 @@
   }
 
   // いま鳴っている内容をロック画面のプレイヤーに出す
-  function updateMediaMetadata(title, album) {
+  function updateMediaMetadata(title, album, artist) {
     var ms = getMediaSession();
     if (!ms) { return; }
     var t = title || lastCheerText || MEDIA_TITLE;
     var track = BGM_TRACKS[normalizeTrackIndex(audio.bgmTrack)] || BGM_TRACKS[0];
     var al = album || track.name;
-    var info = { title: t, artist: MEDIA_ARTIST, album: al, artwork: mediaArtworkList() };
+    var info = { title: t, artist: artist || MEDIA_ARTIST, album: al, artwork: mediaArtworkList() };
     try {
       if (typeof window.MediaMetadata === 'function') {
         ms.metadata = new window.MediaMetadata(info);
@@ -824,18 +849,31 @@
     if (mediaBound) { return; }
     if (!getMediaSession()) { return; }
     mediaBound = true;
-    // ロック画面の ▶：画面の「▶ 再生」と同じ
-    bindMediaAction('play', function () { if (running) { playBgmIfPaused(); } else { startRun(); } });
+    // ロック画面の ▶：画面の「▶ 再生」と同じ（おふとん体操中はおふとん体操を再開）
+    bindMediaAction('play', function () {
+      if (futonState.playing) { return; }
+      if (futonState.active) { resumeFuton(); }
+      else if (running) { playBgmIfPaused(); }
+      else { startRun(); }
+    });
     // ロック画面の ⏸：画面の「■ 停止」と同じ
-    bindMediaAction('pause', function () { pauseRun(); });
-    bindMediaAction('stop', function () { pauseRun(); });
-    // ⏭：次のBGMへ
+    bindMediaAction('pause', function () {
+      if (futonState.playing) { pauseFuton(); } else { pauseRun(); }
+    });
+    bindMediaAction('stop', function () {
+      if (futonState.playing || futonState.active) { stopFuton(); } else { pauseRun(); }
+    });
+    // ⏭：次のBGMへ（おふとん体操中は何もしない）
     bindMediaAction('nexttrack', function () {
+      if (futonState.playing) { return; }
       var i = nextBgm(false);
       if (isVisible()) { toast('「' + BGM_TRACKS[i].name + '」に切り替えました'); }
     });
-    // ⏮：今すぐ応援を1回
-    bindMediaAction('previoustrack', function () { cheerNow('media'); });
+    // ⏮：今すぐ応援を1回（おふとん体操中は何もしない）
+    bindMediaAction('previoustrack', function () {
+      if (futonState.playing) { return; }
+      cheerNow('media');
+    });
     updateMediaMetadata(MEDIA_TITLE);
     setMediaPlaybackState('none');
   }
@@ -848,6 +886,148 @@
   ];
 
   // BGMは<audio>のloopでそのまま繰り返す（mp3のエンコーダ遅延はループの継ぎ目として許容）
+
+  /* =========================================================
+     おふとん体操（同梱の3分音声を1本そのまま鳴らす）
+     ・タップで再生／もう一度タップで停止
+     ・再生中はボタンが「残り 2:45」を表示
+     ・応援モードとは同時に鳴らさない（始めたほうだけが鳴る）
+     ========================================================= */
+  var FUTON_TITLE = 'おふとん体操（3分）';
+  var FUTON_DEFAULT_SUB = '3分・音声';
+  var futonState = { active: false, playing: false, duration: 0, lastLabelAt: 0 };
+
+  function futonRemainText() {
+    var d = futonState.duration;
+    if (!d || !isFinite(d) || d <= 0) { return '2:51'; }
+    var remain = Math.max(0, d - (futonPlayer ? futonPlayer.currentTime : 0));
+    var m = Math.floor(remain / 60);
+    var s = Math.floor(remain % 60);
+    return m + ':' + (s < 10 ? '0' + s : String(s));
+  }
+
+  function updateFutonLabel(done) {
+    if (!futonBtn) { return; }
+    futonBtn.classList.toggle('playing', !!futonState.playing);
+    futonBtn.setAttribute('aria-pressed', futonState.playing ? 'true' : 'false');
+    if (futonState.playing) {
+      var remain = futonRemainText();
+      futonBtn.setAttribute('aria-label', 'おふとん体操を停止（残り ' + remain + '）');
+      if (futonIcon) { futonIcon.textContent = '⏸'; }
+      if (futonLabel) { futonLabel.textContent = 'おふとん体操を停止'; }
+      if (futonSub) { futonSub.textContent = '残り ' + remain + '・タップで止める'; }
+    } else if (futonState.active) {
+      futonBtn.setAttribute('aria-label', 'おふとん体操を再開（残り ' + futonRemainText() + '）');
+      if (futonIcon) { futonIcon.textContent = '▶'; }
+      if (futonLabel) { futonLabel.textContent = 'おふとん体操を再開'; }
+      if (futonSub) { futonSub.textContent = '残り ' + futonRemainText() + '・タップで再開'; }
+    } else {
+      futonBtn.setAttribute('aria-label', 'おふとん体操（3分）を再生');
+      if (futonIcon) { futonIcon.textContent = '🛏️'; }
+      if (futonLabel) { futonLabel.textContent = 'おふとん体操'; }
+      if (futonSub) { futonSub.textContent = done ? 'おつかれさま！' : FUTON_DEFAULT_SUB; }
+    }
+  }
+
+  function setFutonMedia(playing) {
+    if (playing) {
+      updateMediaMetadata(FUTON_TITLE, 'おふとん体操', '応援トレーナー');
+      setMediaPlaybackState('playing');
+    } else {
+      updateMediaMetadata(running ? (lastCheerText || MEDIA_TITLE) : MEDIA_TITLE);
+      setMediaPlaybackState(running ? 'playing' : 'paused');
+    }
+  }
+
+  function startFuton() {
+    if (!futonPlayer) { return; }
+    // 応援モードが鳴っていたら止める（音を重ねない）
+    if (running) { pauseRun(); }
+    unlockAudio();
+    futonState.active = true;
+    futonState.playing = true;
+    futonState.duration = (futonPlayer.duration && isFinite(futonPlayer.duration)) ? futonPlayer.duration : futonState.duration;
+    futonState.lastLabelAt = 0;
+    try {
+      if (futonPlayer.currentTime > 0.05) { futonPlayer.currentTime = 0; }
+      futonPlayer.volume = 1;
+      var p = futonPlayer.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(function () { futonState.playing = false; futonState.active = false; updateFutonLabel(false); setFutonMedia(false); });
+      }
+    } catch (e) {
+      futonState.playing = false;
+      futonState.active = false;
+      updateFutonLabel(false);
+      return;
+    }
+    updateFutonLabel(false);
+    setFutonMedia(true);
+    if (isVisible()) { showCheer('おふとん体操、3分！目をつぶったままでいいよ'); }
+  }
+
+  // ロック画面の一時停止（位置は覚えておいて、▶で続きから）
+  function pauseFuton() {
+    if (futonPlayer) { try { futonPlayer.pause(); } catch (e) {} }
+    var wasPlaying = futonState.playing;
+    futonState.playing = false;
+    updateFutonLabel(false);
+    if (wasPlaying) { setFutonMedia(false); }
+  }
+
+  function stopFuton(done) {
+    if (futonPlayer) {
+      try { futonPlayer.pause(); } catch (e) {}
+      try { futonPlayer.currentTime = 0; } catch (e) {}
+    }
+    var wasPlaying = futonState.playing || futonState.active;
+    futonState.playing = false;
+    futonState.active = false;
+    updateFutonLabel(!!done);
+    if (wasPlaying) { setFutonMedia(false); }
+  }
+
+  function resumeFuton() {
+    if (!futonPlayer) { return; }
+    futonState.active = true;
+    futonState.playing = true;
+    try {
+      futonPlayer.volume = 1;
+      var p = futonPlayer.play();
+      if (p && typeof p.catch === 'function') { p.catch(function () {}); }
+    } catch (e) {}
+    updateFutonLabel(false);
+    setFutonMedia(true);
+    if (isVisible()) { showCheer('おふとん体操、続きから！'); }
+  }
+
+  function toggleFuton() {
+    if (futonState.playing) { stopFuton(); }
+    else if (futonState.active) { resumeFuton(); }
+    else { startFuton(); }
+  }
+
+  function onFutonTimeUpdate() {
+    if (!futonPlayer) { return; }
+    if ((!futonState.duration || !isFinite(futonState.duration)) && futonPlayer.duration && isFinite(futonPlayer.duration)) {
+      futonState.duration = futonPlayer.duration;
+    }
+    if (!futonState.playing) { return; }
+    var now = nowMs();
+    if (now - futonState.lastLabelAt < 400) { return; }
+    futonState.lastLabelAt = now;
+    updateFutonLabel(false);
+  }
+
+  function onFutonEnded() {
+    var wasPlaying = futonState.playing;
+    futonState.playing = false;
+    futonState.active = false;
+    updateFutonLabel(true);
+    if (wasPlaying) { setFutonMedia(false); }
+    if (isVisible()) { toast('おふとん体操、おつかれさま！'); }
+  }
+
   var isFileUrl = (function () {
     try { return window.location.protocol === 'file:'; } catch (e) { return false; }
   })();
@@ -1584,6 +1764,8 @@
   }
 
   function startRun() {
+    // おふとん体操が鳴っていたら止める（音を重ねない）
+    if (futonState.playing) { stopFuton(); }
     // ユーザー操作の中で AudioContext と <audio> を起こす = iOSの自動再生制限対策
     unlockAudio();
     primeVoicePlayer();
@@ -1951,9 +2133,10 @@
     var i;
     for (i = 0; i < BGM_TRACKS.length; i++) { list.push('./audio/' + BGM_TRACKS[i].file); }
     for (i = 0; i < VOICES.length; i++) { list.push('./audio/' + VOICES[i].id + '.mp3'); }
+    list.push('./audio/futon_stretch.mp3');
     return list;
   })();
-  var OFFLINE_TOTAL = PRECACHE_URLS.length;      // 45
+  var OFFLINE_TOTAL = PRECACHE_URLS.length;      // 46
 
   function setOfflineState(state, done, total) {
     if (!offlineBadge) { return; }
@@ -2044,6 +2227,16 @@
       bgmPlayer.addEventListener('timeupdate', onBgmTimeUpdate);
       bgmPlayer.addEventListener('ended', onBgmTimeUpdate);
     }
+    if (futonBtn) { futonBtn.addEventListener('click', toggleFuton); }
+    if (futonPlayer && futonPlayer.addEventListener) {
+      futonPlayer.addEventListener('timeupdate', onFutonTimeUpdate);
+      futonPlayer.addEventListener('loadedmetadata', onFutonTimeUpdate);
+      futonPlayer.addEventListener('durationchange', onFutonTimeUpdate);
+      futonPlayer.addEventListener('ended', onFutonEnded);
+      futonPlayer.addEventListener('error', function () { stopFuton(); });
+      if (futonPlayer.duration && isFinite(futonPlayer.duration)) { futonState.duration = futonPlayer.duration; }
+    }
+    updateFutonLabel(false);
     initPwa();
 
     if (supportedSpeech()) {
