@@ -2176,9 +2176,13 @@
       }
     });
 
+    // すでに端末へ保存済みなら、登録の完了を待たずにすぐOKを出す
+    refreshBadge();
+
     sw.register('./sw.js', { scope: './' }).then(function () {
       refreshBadge();
     }, function () {
+      refreshBadge();
       setOfflineState('error');
     });
   }

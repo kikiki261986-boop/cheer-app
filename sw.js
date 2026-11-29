@@ -122,7 +122,10 @@ self.addEventListener('fetch', function (event) {
       if (isNav) {
         return fetch(req).then(function (res) {
           if (res && res.ok) {
-            cache.put(req, res.clone()).catch(function () {});
+            var copy = res.clone();
+            cache.put(req, copy).catch(function () {});
+            // 圏外で開いたときの画面も最新にしておく
+            cache.put('./index.html', res.clone()).catch(function () {});
             return res;
           }
           throw new Error('bad status');
